@@ -338,21 +338,33 @@ label input[type="checkbox"]:checked::after {
   let scrollDone    = false;
   let clickAttempts = 0;
 
-  // Track scrolling
-  termsBox.addEventListener('scroll', () => {
-    const { scrollTop, scrollHeight, clientHeight } = termsBox;
-    if (scrollTop + clientHeight >= scrollHeight - 5) {
+  function markScrollComplete() {
+    if (!scrollDone) {
       scrollDone = true;
       scrollHint.classList.add('done');
-      
-      // If they scrolled after trying to click the checkbox, clear the nag message
       if (!agreeBox.checked) {
         msg.textContent = 'You can now check the box!';
       }
     }
-  });
+  }
 
-  // Handle checking the box
+  function checkScrollPosition() {
+    const { scrollTop, scrollHeight, clientHeight } = termsBox;
+    
+    // 1. If text fits without scrolling OR 2. Scrolled near the bottom (15px threshold)
+    if (scrollHeight <= clientHeight || (scrollTop + clientHeight >= scrollHeight - 15)) {
+      markScrollComplete();
+    }
+  }
+
+  // Check immediately on load in case the screen is large enough to show all text
+  window.addEventListener('load', checkScrollPosition);
+  window.addEventListener('resize', checkScrollPosition);
+
+  // Check continuously as user scrolls
+  termsBox.addEventListener('scroll', checkScrollPosition);
+
+  // Prevent checking if scroll isn't finished
   agreeBox.addEventListener('click', e => {
     if (!scrollDone) {
       e.preventDefault();
@@ -361,19 +373,18 @@ label input[type="checkbox"]:checked::after {
     }
   });
 
-  // Enable/disable the button when the checkbox state changes
+  // Enable button when checkbox is checked AND scroll is finished
   agreeBox.addEventListener('change', () => {
     if (agreeBox.checked && scrollDone) {
       continueBtn.disabled = false;
-      msg.textContent = ''; // clear message when ready
+      msg.textContent = '';
     } else {
       continueBtn.disabled = true;
     }
   });
 
-  // Handle clicking Continue
+  // Handle Continue action
   continueBtn.addEventListener('click', () => {
-    // Redirects to launcher.html or performs your next action
     window.location.href = 'launcher.html';
   });
 
