@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rainbow F-22 Clicker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #060612;
+      color: #ffffff;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* Achievement Popup Notification Container */
+    #achievement-toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: linear-gradient(135deg, rgba(20, 20, 45, 0.95), rgba(35, 10, 50, 0.95));
+      border: 2px solid #00ffcc;
+      box-shadow: 0 0 25px rgba(0, 255, 204, 0.4), 0 10px 30px rgba(0,0,0,0.8);
+      border-radius: 12px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      z-index: 9999;
+      backdrop-filter: blur(12px);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+      opacity: 0;
+      pointer-events: none;
+      min-width: 320px;
+    }
+
+    #achievement-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast-icon {
+      font-size: 2.2rem;
+      filter: drop-shadow(0 0 8px rgba(255,255,255,0.6));
+    }
+
+    .toast-body h5 {
+      margin: 0;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #00ffcc;
+      font-weight: 800;
+    }
+
+    .toast-body h4 {
+      margin: 2px 0 0 0;
+      font-size: 1rem;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .toast-body p {
+      margin: 2px 0 0 0;
+      font-size: 0.78rem;
+      color: #a0a0c0;
+    }
+
+    /* Animated Cosmic Background */
+    #bg-stars {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(ellipse at bottom, #1b1335 0%, #060612 100%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.3;
+      animation: twinkle 3s infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50% { opacity: 0.8; transform: scale(1.2); }
+    }
+
+    /* Main Layout Grid */
+    #main-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    #sidebar {
+      width: 440px;
+      background: rgba(12, 12, 28, 0.85);
+      backdrop-filter: blur(16px);
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+    }
+
+    /* Audio Player Widget */
+    #music-player-widget {
+      background: rgba(0, 0, 0, 0.4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .music-info {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .music-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #00ffcc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rare-tag {
+      background: #ff007f;
+      color: #fff;
+      font-size: 0.6rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      animation: pulse 0.6s infinite alternate;
+    }
+
+    .ultra-rare-tag {
+      background: linear-gradient(90deg, #9900ff, #ff007f, #ffaa00);
+      color: #fff;
+      font-size: 0.6rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 10px #ff007f;
+      animation: pulse 0.4s infinite alternate;
+    }
+
+    .music-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .media-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border-radius: 6px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+
+    .media-btn:hover {
+      background: rgba(0, 255, 204, 0.2);
+      border-color: #00ffcc;
+      color: #00ffcc;
+    }
+
+    /* Sidebar Navigation Tabs */
+    .tab-nav {
+      display: flex;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 14px 4px;
+      background: transparent;
+      border: none;
+      color: #8a8aa3;
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      color: #00ffcc;
+      border-bottom: 2px solid #00ffcc;
+      background: rgba(0, 255, 204, 0.05);
+    }
+
+    .tab-content {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Scrollbars */
+    .tab-content::-webkit-scrollbar { width: 6px; }
+    .tab-content::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+    .tab-content::-webkit-scrollbar-thumb { background: rgba(0, 255, 204, 0.2); border-radius: 4px; }
+
+    /* Scoreboard Dashboard */
+    #stats-container {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    #mach-count {
+      font-size: 3.4rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #ff007f, #ffaa00, #00ffcc, #0099ff, #9900ff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(0, 255, 200, 0.25);
+      letter-spacing: -1px;
+    }
+
+    #mps-count {
+      font-size: 1.15rem;
+      color: #a0a0c0;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    #medals-count {
+      font-size: 0.95rem;
+      color: #ffaa00;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    #overdrive-banner {
+      display: none;
+      background: linear-gradient(90deg, #ff007f, #ffaa00);
+      color: #000;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      animation: pulse 0.5s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.05); }
+    }
+
+    /* Clicker Jet Area */
+    #jet-container {
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    #jet-container:active {
+      transform: scale(0.92);
+    }
+
+    #jet-img {
+      width: 360px;
+      height: auto;
+      filter: drop-shadow(0 0 35px rgba(255, 0, 128, 0.5));
+      animation: float 3.5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-18px) rotate(2deg); }
+    }
+
+    /* Falling Event Jet Effect */
+    .mini-f22-event {
+      position: absolute;
+      width: 55px;
+      height: auto;
+      cursor: pointer;
+      z-index: 5;
+      filter: drop-shadow(0 0 12px #00ffff);
+      animation: fallSpin 6s linear forwards;
+    }
+
+    @keyframes fallSpin {
+      0% { top: -60px; transform: rotate(0deg); }
+      100% { top: 105vh; transform: rotate(720deg); }
+    }
+
+    /* Floating Particles */
+    .click-particle {
+      position: absolute;
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: #00ffff;
+      pointer-events: none;
+      animation: flyUp 0.85s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+      z-index: 20;
+    }
+
+    @keyframes flyUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-80px) scale(1.3); }
+    }
+
+    /* Cards Logic */
+    .upgrade-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    .upgrade-card.prestige-locked {
+      border: 1px solid rgba(255, 170, 0, 0.4);
+      background: rgba(255, 170, 0, 0.04);
+    }
+
+    .upgrade-card:hover:not(.disabled) {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: #00ffcc;
+      transform: translate3d(-2px, 0, 0);
+    }
+
+    .upgrade-card.disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .upgrade-info h4 {
+      margin: 0;
+      font-size: 0.95rem;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upgrade-info p {
+      margin: 4px 0 0 0;
+      font-size: 0.78rem;
+      color: #9090b0;
+    }
+
+    .upgrade-cost {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #ffaa00;
+      text-align: right;
+    }
+
+    .upgrade-count {
+      background: rgba(0, 255, 204, 0.15);
+      border: 1px solid rgba(0, 255, 204, 0.3);
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      color: #00ffcc;
+    }
+
+    .req-tag {
+      font-size: 0.7rem;
+      color: #ffaa00;
+      background: rgba(255, 170, 0, 0.15);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 170, 0, 0.3);
+      margin-top: 4px;
+      display: inline-block;
+    }
+
+    /* Completion Progress Bar */
+    .completion-box {
+      background: rgba(0, 255, 204, 0.05);
+      border: 1px solid rgba(0, 255, 204, 0.3);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .completion-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #00ffcc;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .completion-percent {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin: 4px 0;
+      text-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff007f, #00ffcc);
+      transition: width 0.3s ease;
+    }
+
+    /* Action Buttons */
+    .btn {
+      background: linear-gradient(135deg, #ff007f, #7928ca);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-weight: 700;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.2);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .achievement-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .achievement-card.unlocked {
+      border-color: #00ffcc;
+      background: rgba(0, 255, 204, 0.05);
+    }
+
+    .ach-icon {
+      font-size: 1.5rem;
+      filter: grayscale(1);
+    }
+
+    .unlocked .ach-icon {
+      filter: grayscale(0);
+    }
+
+    /* Audio Settings Control */
+    .setting-group {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .setting-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #00ffcc;
+      display: flex;
+      justify-content: space-between;
+    }
+    .setting-group input[type="range"] {
+      width: 100%;
+      accent-color: #00ffcc;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="achievement-toast">
+    <div class="toast-icon" id="toast-icon">🏆</div>
+    <div class="toast-body">
+      <h5>Achievement Unlocked!</h5>
+      <h4 id="toast-title">Achievement Name</h4>
+      <p id="toast-desc">Description of achievement goes here.</p>
+    </div>
+  </div>
+
+  <audio id="bgm-player" preload="auto"></audio>
+  <audio id="sfx-click" src="assets/click.mp3" preload="auto"></audio>
+  <audio id="sfx-buy" src="assets/buy.mp3" preload="auto"></audio>
+
+  <div id="bg-stars"></div>
+
+  <div id="main-section">
+    <div id="stats-container">
+      <div id="mach-count">0 Mach</div>
+      <div id="mps-count">0 Mach / sec</div>
+      <div id="medals-count" style="display:none;">🏅 0 Sonic Medals (+0% Boost)</div>
+      <div id="overdrive-banner">⚡ 2x OVERDRIVE ACTIVE! ⚡</div>
+    </div>
+
+    <div id="jet-container">
+      <img id="jet-img" src="assets/rainbow-f22.png" alt="Rainbow F-22">
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div id="music-player-widget">
+      <div class="music-info">
+        <div class="music-title" id="now-playing-title">🎵 Track: Loading...</div>
+      </div>
+      <div class="music-controls">
+        <button class="media-btn" id="play-pause-btn" onclick="togglePlayPause()" title="Play/Pause">⏸️</button>
+        <button class="media-btn" onclick="skipTrack()" title="Skip Track">⏭️</button>
+        <button class="media-btn" id="mute-btn" onclick="toggleMute()" title="Mute/Unmute">🔊</button>
+      </div>
+    </div>
+
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('upgrades')">Upgrades</button>
+      <button class="tab-btn" onclick="switchTab('events')">Events</button>
+      <button class="tab-btn" onclick="switchTab('prestige')">Re-Flight</button>
+      <button class="tab-btn" onclick="switchTab('achievements')">Milestones</button>
+      <button class="tab-btn" onclick="switchTab('settings')">System</button>
+    </div>
+
+    <div id="tab-upgrades" class="tab-content active"></div>
+
+    <div id="tab-events" class="tab-content">
+      <div style="background: rgba(0, 255, 204, 0.08); border: 1px solid rgba(0, 255, 204, 0.2); padding: 12px; border-radius: 10px;">
+        <h4 style="margin:0 0 6px 0; color:#00ffcc;">🌌 Weather Control & Event Triggers</h4>
+        <p style="margin:0; font-size:0.8rem; color:#a0a0c0;">Trigger dynamic weather events!</p>
+      </div>
+      <div id="events-list"></div>
+    </div>
+
+    <div id="tab-prestige" class="tab-content">
+      <div style="background: rgba(255, 0, 128, 0.08); border: 1px solid rgba(255,0,128,0.2); padding: 14px; border-radius: 10px;">
+        <h3 style="margin:0 0 8px 0; color:#ff007f;">✨ Re-Flight Protocol</h3>
+        <p style="margin:0; font-size:0.82rem; color:#b0b0d0;">Reset your Mach and Hangar upgrades to claim <strong>Sonic Medals</strong>. Each medal permanently adds +50% to your global Mach output!</p>
+      </div>
+
+      <div style="text-align: center; margin: 10px 0;">
+        <div style="font-size: 0.9rem; color: #a0a0c0;">Pending Medals on Reset:</div>
+        <div id="pending-medals" style="font-size: 1.8rem; font-weight: 800; color: #ffaa00;">0 Medals</div>
+      </div>
+
+      <button id="prestige-btn" class="btn" onclick="triggerPrestige()">Initiate Re-Flight</button>
+
+      <div style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">
+        <h4 style="margin: 0 0 10px 0; color: #00ffcc;">Medal Tech Tree</h4>
+        <div id="prestige-upgrades-list"></div>
+      </div>
+    </div>
+
+    <div id="tab-achievements" class="tab-content"></div>
+
+    <div id="tab-settings" class="tab-content">
+      <div class="completion-box">
+        <div class="completion-title">🏆 Total Game Completion</div>
+        <div class="completion-percent" id="completion-text">0.0%</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="completion-bar"></div>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label>🎵 Music Volume <span id="music-vol-txt">50%</span></label>
+        <input type="range" id="music-volume" min="0" max="1" step="0.05" value="0.5" oninput="updateAudioSettings()">
+      </div>
+      <div class="setting-group">
+        <label>🔊 SFX Volume <span id="sfx-vol-txt">80%</span></label>
+        <input type="range" id="sfx-volume" min="0" max="1" step="0.05" value="0.8" oninput="updateAudioSettings()">
+      </div>
+      <button class="btn btn-secondary" onclick="saveGame()">💾 Save Game Now</button>
+      <button class="btn btn-secondary" onclick="exportSave()">📤 Export Save Code</button>
+      <button class="btn btn-secondary" onclick="importSave()">📥 Import Save Code</button>
+      <button class="btn" style="background: #e63946;" onclick="resetGame()">⚠️ Hard Reset All Progress</button>
+    </div>
+  </div>
+
+  <script>
+    // Audio State & Playlist Configuration
+    let audioCtx = null;
+    let currentBgmPath = null;
+    let isMuted = false;
+    let lastVolumeBeforeMute = 0.5;
+
+    const MUSIC_PLAYLIST = [
+      { name: 'US National Anthem But Very Stereotypical', src: 'assets/USA Anthem but very stereotypical.mp3', baseWeight: 0.89 / 7, isRare: false },
+      { name: 'Bad Piggies Theme', src: 'assets/bad-piggies-theme.ogg', baseWeight: 0.89 / 7, isRare: false },
+      { name: 'Jschlatt - Aria Math', src: 'assets/jschlatt-aria-math.ogg', baseWeight: 0.89 / 7, isRare: false },
+      { name: 'USSR (YMCA Parody)', src: 'assets/USSR (YMCA Parody).mp3', baseWeight: 0.89 / 7, isRare: false },
+      { name: 'Bomb Iran', src: 'assets/Bomb Iran.mp3', baseWeight: 0.89 / 7, isRare: false },
+      { name: 'Thomas the Tank Engine (Bass Boosted)', src: 'assets/thomas.mp3', baseWeight: 0.89 / 7, isRare: false },
+      { name: 'Red Sun In the Sky (Bass Boosted)', src: 'assets/Red Sun In The Sky.mp3', baseWeight: 0.89 / 7, isRare: false},
+      { name: 'Do You Wanna Build a Meth Lab', src: 'assets/lab.ogg', baseWeight: 0.05, isRare: true },
+      { name: 'Let It Grow (Bass Boosted)', src: 'assets/let it grow.mp3', baseWeight: 0.05, isRare: true },
+      { name: 'We Are Charlie Kirk (Chinese)', src: 'assets/charlie-kirk-chinese.mp3', baseWeight: 0.01, isRare: true }  
+    ];
+
+    function selectNextBGMTrack() {
+      const availableTracks = MUSIC_PLAYLIST.filter(track => track.src !== currentBgmPath);
+      const totalWeight = availableTracks.reduce((sum, track) => sum + track.baseWeight, 0);
+
+      let roll = Math.random() * totalWeight;
+      let selectedTrack = availableTracks[0];
+
+      for (let i = 0; i < availableTracks.length; i++) {
+        if (roll < availableTracks[i].baseWeight) {
+          selectedTrack = availableTracks[i];
+          break;
+        }
+        roll -= availableTracks[i].baseWeight;
+      }
+
+      currentBgmPath = selectedTrack.src;
+      const bgm = document.getElementById('bgm-player');
+      bgm.src = currentBgmPath;
+      bgm.volume = isMuted ? 0 : parseFloat(document.getElementById('music-volume').value);
+      
+      const titleElem = document.getElementById('now-playing-title');
+      if (selectedTrack.isRare) {
+        if (selectedTrack.baseWeight <= 0.01) {
+          titleElem.innerHTML = `🎵 ${selectedTrack.name} <span class="ultra-rare-tag">ULTRA RARE!</span>`;
+          state.ultraRarePlayed = true;
+        } else {
+          titleElem.innerHTML = `🎵 ${selectedTrack.name} <span class="rare-tag">RARE!</span>`;
+        }
+        state.rareTracksPlayed = (state.rareTracksPlayed || 0) + 1;
+      } else {
+        titleElem.innerText = `🎵 ${selectedTrack.name}`;
+      }
+
+      bgm.play().then(() => {
+        document.getElementById('play-pause-btn').innerText = '⏸️';
+      }).catch(() => {
+        document.getElementById('play-pause-btn').innerText = '▶️';
+      });
+    }
+
+    function togglePlayPause() {
+      initAudioContext();
+      const bgm = document.getElementById('bgm-player');
+      const btn = document.getElementById('play-pause-btn');
+
+      if (!bgm.src) {
+        selectNextBGMTrack();
+        return;
+      }
+
+      if (bgm.paused) {
+        bgm.play();
+        btn.innerText = '⏸️';
+      } else {
+        bgm.pause();
+        btn.innerText = '▶️';
+      }
+    }
+
+    function skipTrack() {
+      initAudioContext();
+      state.tracksSkipped = (state.tracksSkipped || 0) + 1;
+      selectNextBGMTrack();
+    }
+
+    function toggleMute() {
+      const bgm = document.getElementById('bgm-player');
+      const muteBtn = document.getElementById('mute-btn');
+      const volSlider = document.getElementById('music-volume');
+
+      if (!isMuted) {
+        lastVolumeBeforeMute = parseFloat(volSlider.value);
+        volSlider.value = 0;
+        isMuted = true;
+        muteBtn.innerText = '🔇';
+      } else {
+        volSlider.value = lastVolumeBeforeMute > 0 ? lastVolumeBeforeMute : 0.5;
+        isMuted = false;
+        muteBtn.innerText = '🔊';
+      }
+
+      updateAudioSettings();
+    }
+
+    document.getElementById('bgm-player').addEventListener('ended', selectNextBGMTrack);
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      const bgm = document.getElementById('bgm-player');
+      if (bgm && (!bgm.src || bgm.paused)) {
+        if (!bgm.src) {
+          selectNextBGMTrack();
+        } else {
+          bgm.play().catch(() => {});
+        }
+      }
+    }
+
+    function updateAudioSettings() {
+      const musicVol = parseFloat(document.getElementById('music-volume').value);
+      const sfxVol = parseFloat(document.getElementById('sfx-volume').value);
+      
+      document.getElementById('music-vol-txt').innerText = Math.round(musicVol * 100) + '%';
+      document.getElementById('sfx-vol-txt').innerText = Math.round(sfxVol * 100) + '%';
+
+      const bgm = document.getElementById('bgm-player');
+      if (bgm) bgm.volume = musicVol;
+
+      const muteBtn = document.getElementById('mute-btn');
+      if (musicVol === 0) {
+        isMuted = true;
+        muteBtn.innerText = '🔇';
+      } else {
+        isMuted = false;
+        muteBtn.innerText = '🔊';
+      }
+    }
+
+    function playSFX(type) {
+      initAudioContext();
+      const sfxVol = parseFloat(document.getElementById('sfx-volume').value);
+      if (sfxVol <= 0) return;
+
+      let audioElem = null;
+      if (type === 'click') audioElem = document.getElementById('sfx-click');
+      if (type === 'buy') audioElem = document.getElementById('sfx-buy');
+
+      if (audioElem && audioElem.src) {
+        audioElem.volume = sfxVol;
+        audioElem.currentTime = 0;
+        const playPromise = audioElem.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            synthSFX(type, sfxVol);
+          });
+        }
+      } else {
+        synthSFX(type, sfxVol);
+      }
+    }
+
+    function synthSFX(type, volume) {
+      if (!audioCtx) return;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+        gain.gain.setValueAtTime(volume * 0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'buy') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        gain.gain.setValueAtTime(volume * 0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'event') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(1500, now + 0.3);
+        gain.gain.setValueAtTime(volume * 0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'achievement') {
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+
+        osc.type = 'sine';
+        osc2.type = 'triangle';
+
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.12);
+        osc.frequency.setValueAtTime(783.99, now + 0.24);
+        osc.frequency.setValueAtTime(1046.50, now + 0.36);
+
+        osc2.frequency.setValueAtTime(261.63, now);
+        osc2.frequency.setValueAtTime(329.63, now + 0.12);
+        osc2.frequency.setValueAtTime(392.00, now + 0.24);
+        osc2.frequency.setValueAtTime(523.25, now + 0.36);
+
+        gain.gain.setValueAtTime(volume * 0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+
+        gain2.gain.setValueAtTime(volume * 0.3, now);
+        gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+
+        osc.start(now);
+        osc2.start(now);
+        osc.stop(now + 0.8);
+        osc2.stop(now + 0.8);
+      }
+    }
+
+    // ACHIEVEMENT POPUP QUEUE SYSTEM
+    const achievementQueue = [];
+    let isShowingAchievement = false;
+
+    function queueAchievement(ach) {
+      achievementQueue.push(ach);
+      processAchievementQueue();
+    }
+
+    function processAchievementQueue() {
+      if (isShowingAchievement || achievementQueue.length === 0) return;
+
+      isShowingAchievement = true;
+      const currentAch = achievementQueue.shift();
+
+      const toast = document.getElementById('achievement-toast');
+      document.getElementById('toast-icon').innerText = currentAch.icon;
+      document.getElementById('toast-title').innerText = currentAch.name;
+      document.getElementById('toast-desc').innerText = currentAch.desc;
+
+      playSFX('achievement');
+      toast.classList.add('show');
+
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => {
+          isShowingAchievement = false;
+          processAchievementQueue();
+        }, 400);
+      }, 3200);
+    }
+
+    // Starfield Generator
+    const starBg = document.getElementById('bg-stars');
+    for (let i = 0; i < 65; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.width = `${Math.random() * 3 + 1}px`;
+      star.style.height = star.style.width;
+      star.style.left = `${Math.random() * 100}%`;
+      star.style.top = `${Math.random() * 100}%`;
+      star.style.animationDelay = `${Math.random() * 3}s`;
+      starBg.appendChild(star);
+    }
+
+    // GAME STATE
+    let state = {
+      mach: 0,
+      totalClicks: 0,
+      totalMachEarned: 0,
+      medals: 0,
+      prestigeCount: 0,
+      jetsCaught: 0,
+      eventsTriggered: 0,
+      tracksSkipped: 0,
+      rareTracksPlayed: 0,
+      ultraRarePlayed: false,
+      overdriveEndTime: 0,
+      eventCooldowns: {},
+      upgrades: {},
+      prestigeUpgrades: {},
+      achievements: {}
+    };
+
+    // BASE & EXTENDED ULTRA LATE GAME UPGRADES
+    const BASE_UPGRADES = [
+      { id: 'p1', name: 'Prism Afterburners', desc: '+1 Mach per click', cost: 15, mult: 1.15, power: 1, type: 'click' },
+      { id: 'a1', name: 'Glitter Pilot', desc: '+1 Mach / sec', cost: 50, mult: 1.15, power: 1, type: 'auto' },
+      { id: 'e1', name: 'Radar Frequency Scanner', desc: '+5% Mini F-22 Spawn Chance', cost: 120, mult: 1.5, power: 0.05, type: 'eventRate' },
+      { id: 'p2', name: 'Laser Gyro Calibration', desc: '+5 Mach per click', cost: 180, mult: 1.16, power: 5, type: 'click' },
+      { id: 'a2', name: 'Liquid Rainbow Fuel', desc: '+8 Mach / sec', cost: 350, mult: 1.15, power: 8, type: 'auto' },
+      { id: 'a3', name: 'Sparkle Squadron', desc: '+45 Mach / sec', cost: 1400, mult: 1.15, power: 45, type: 'auto' },
+      { id: 'p3', name: 'Titanium Tail Wings', desc: '+25 Mach per click', cost: 3200, mult: 1.16, power: 25, type: 'click' },
+      { id: 'a4', name: 'Hyper-Spectrum Thrusters', desc: '+220 Mach / sec', cost: 9500, mult: 1.15, power: 220, type: 'auto' },
+      { id: 'a5', name: 'Chromodynamics Lab', desc: '+1,100 Mach / sec', cost: 42000, mult: 1.15, power: 1100, type: 'auto' },
+      { id: 'p4', name: 'Sonic Boom Amplifiers', desc: '+350 Mach per click', cost: 125000, mult: 1.16, power: 350, type: 'click' },
+      { id: 'a6', name: 'Glitter Radar Array', desc: '+6,500 Mach / sec', cost: 480000, mult: 1.15, power: 6500, type: 'auto' },
+      { id: 'a7', name: 'Sub-Orbital Launch Pad', desc: '+38,000 Mach / sec', cost: 2600000, mult: 1.15, power: 38000, type: 'auto' },
+      { id: 'p5', name: 'Plasma Injection Thrusters', desc: '+2,500 Mach per click', cost: 15000000, mult: 1.16, power: 2500, type: 'click' },
+      { id: 'a8', name: 'Quantum Warp Drive', desc: '+250,000 Mach / sec', cost: 85000000, mult: 1.15, power: 250000, type: 'auto' },
+      { id: 'a9', name: 'Singularity Core Engine', desc: '+1.8M Mach / sec', cost: 500000000, mult: 1.15, power: 1800000, type: 'auto' },
+
+      // EXTENDED LATE & END GAME HANGAR UPGRADES
+      { id: 'a10', name: 'Dark Energy Converter', desc: '+12M Mach / sec', cost: 3500000000, mult: 1.15, power: 12000000, type: 'auto' },
+      { id: 'p6', name: 'Sub-Atomic Thrusters', desc: '+85,000 Mach per click', cost: 20000000000, mult: 1.16, power: 85000, type: 'click' },
+      { id: 'a11', name: 'Tachyonic Drive Matrix', desc: '+95M Mach / sec', cost: 150000000000, mult: 1.15, power: 95000000, type: 'auto' },
+      { id: 'a12', name: 'Multiverse Jump Gate', desc: '+750M Mach / sec', cost: 1000000000000, mult: 1.15, power: 750000000, type: 'auto' },
+      { id: 'p7', name: 'Reality Warping Joystick', desc: '+5M Mach per click', cost: 8000000000000, mult: 1.16, power: 5000000, type: 'click' },
+      { id: 'a13', name: 'Big Bang Engine Core', desc: '+6.5B Mach / sec', cost: 50000000000000, mult: 1.15, power: 6500000000, type: 'auto' },
+
+      // ULTRA LATE & END GAME TIER UPGRADES
+      { id: 'a14', name: 'Cosmological Inflation Pump', desc: '+50B Mach / sec', cost: 1e16, mult: 1.16, power: 50000000000, type: 'auto' },
+      { id: 'p8', name: 'Dimensional Collapse Yoke', desc: '+1B Mach per click', cost: 5e17, mult: 1.17, power: 1000000000, type: 'click' },
+      { id: 'a15', name: 'String Theory Stabilizer', desc: '+800B Mach / sec', cost: 1e19, mult: 1.16, power: 800000000000, type: 'auto' },
+      { id: 'a16', name: 'Universal Reality Fabric Generator', desc: '+12T Mach / sec', cost: 5e20, mult: 1.16, power: 12000000000000, type: 'auto' },
+      { id: 'p9', name: 'God Particle Injection Valve', desc: '+500B Mach per click', cost: 1e22, mult: 1.18, power: 500000000000, type: 'click' },
+      { id: 'a17', name: 'Infinite Timelines Divergence Engine', desc: '+250T Mach / sec', cost: 1e24, mult: 1.17, power: 250000000000000, type: 'auto' },
+      { id: 'a18', name: 'Omniverse Conceptual Drive', desc: '+8Qa Mach / sec', cost: 1e27, mult: 1.18, power: 8000000000000000, type: 'auto' },
+
+      // PRESTIGE SPECIALS & ULTRA ENDGAME REQS
+      { id: 'spec1', name: '👑 Quantum-Phase Wings', desc: '+10,000 Base Mach per click', cost: 1000000000, mult: 1.20, power: 10000, type: 'click', reqMedals: 5, reqPrestige: 1 },
+      { id: 'spec2', name: '🌌 Supernova Engine Core', desc: '+500,000 Base Mach / sec', cost: 25000000000, mult: 1.22, power: 500000, type: 'auto', reqMedals: 25, reqPrestige: 3 },
+      { id: 'spec3', name: '⚡ Temporal Distortion Field', desc: '+10,000,000 Base Mach / sec & Massive Multiplier', cost: 500000000000, mult: 1.25, power: 10000000, type: 'auto', reqMedals: 100, reqPrestige: 5 },
+      { id: 'spec4', name: '♾️ Omnipresent Speed Engine', desc: '+500M Base Mach / sec', cost: 10000000000000, mult: 1.28, power: 500000000, type: 'auto', reqMedals: 500, reqPrestige: 10 },
+      { id: 'spec5', name: '🔮 Existence Rewriting Engine', desc: '+100B Base Mach / sec', cost: 1e18, mult: 1.30, power: 100000000000, type: 'auto', reqMedals: 5000, reqPrestige: 25 },
+      { id: 'spec6', name: '👑 Speedrun Denier Core', desc: '+10T Base Mach / sec', cost: 1e23, mult: 1.35, power: 10000000000000, type: 'auto', reqMedals: 50000, reqPrestige: 50 }
+    ];
+
+    const EVENT_SHOP = [
+      { id: 'rain', name: 'F-22 Rain Storm', desc: 'Triggers 12 falling Mini F-22s over 5 seconds.', baseCost: 5000, mpsScaleFactor: 25, cooldownSeconds: 45, action: () => triggerF22Rain(12) },
+      { id: 'overdrive', name: 'Sonic Boost Injection', desc: 'Grants 15 seconds of 2x Overdrive output.', baseCost: 25000, mpsScaleFactor: 60, cooldownSeconds: 60, action: () => triggerOverdrive(15) }
+    ];
+
+    // EXTENDED PRESTIGE TECH TREE
+    const PRESTIGE_UPGRADES = [
+      { id: 'pu1', name: 'Hyper Clicker Tech', desc: 'Double your base click power', cost: 2, power: 2, type: 'clickMult' },
+      { id: 'pu2', name: 'Automated Pilot Matrix', desc: '+25% total MPS generation', cost: 5, power: 1.25, type: 'mpsMult' },
+      { id: 'pu3', name: 'Efficient Aero Mechanics', desc: 'All Hangar Upgrades 10% cheaper', cost: 12, power: 0.90, type: 'costDiscount' },
+      { id: 'pu4', name: 'Prismatic Overload', desc: 'Sonic Medals grant +75% boost instead of 50%', cost: 30, power: 1.5, type: 'medalBoost' },
+      { id: 'pu5', name: 'Quantum Discount Matrix', desc: 'All Hangar Upgrades cost an additional 15% less', cost: 75, power: 0.85, type: 'costDiscount2' },
+      { id: 'pu6', name: 'Sonic Convergence', desc: 'Gain +100% Base Click Power per Re-Flight done', cost: 150, power: 1, type: 'reflightClickBoost' },
+      { id: 'pu7', name: 'Overdrive Synergy', desc: 'Overdrive is now 3x multiplier instead of 2x', cost: 300, power: 1, type: 'odBoost' },
+      { id: 'pu8', name: 'Singularity Resonance', desc: '+200% overall Mach output across all sources', cost: 750, power: 3.0, type: 'globalMult' },
+      { id: 'pu9', name: 'Chrono-Fast Re-Flight', desc: 'Start all new Re-Flights with 1M Mach automatically', cost: 2000, power: 1000000, type: 'starterMach' },
+      { id: 'pu10', name: 'Absolute Infinity Thruster', desc: '+500% overall Mach output', cost: 5000, power: 6.0, type: 'endgameMult' },
+
+      // ULTRA LATE GAME MEDAL UPGRADES
+      { id: 'pu11', name: 'Anti-Speedrunner Protocol', desc: '+1,000% overall Mach output across all dimensions', cost: 25000, power: 11.0, type: 'endgameMult2' },
+      { id: 'pu12', name: 'Hyper-Dimensional Scaling', desc: 'Sonic Medals now give +150% boost per medal', cost: 100000, power: 3.0, type: 'superMedalBoost' },
+      { id: 'pu13', name: 'Eternal Grind Coefficient', desc: 'Double overall production for every 5 Re-Flights completed', cost: 250000, power: 2.0, type: 'reflightScaling' },
+      { id: 'pu14', name: 'True Completionist Crest', desc: 'Massively boosts click efficiency by +5,000%', cost: 1000000, power: 51.0, type: 'ultraClickBoost' }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'ach1', name: 'First Takeoff', desc: 'Earn 10 total Mach', icon: '🛫', req: s => s.totalMachEarned >= 10 },
+      { id: 'ach2', name: 'Breaking the Barrier', desc: 'Earn 1,000 total Mach', icon: '💥', req: s => s.totalMachEarned >= 1000 },
+      { id: 'ach3', name: 'Supersonic Speed', desc: 'Earn 100,000 total Mach', icon: '⚡', req: s => s.totalMachEarned >= 100000 },
+      { id: 'ach4', name: 'Hypersonic Fleet', desc: 'Earn 10,000,000 total Mach', icon: '🚀', req: s => s.totalMachEarned >= 10000000 },
+      { id: 'ach5', name: 'Light Speed Commander', desc: 'Earn 1 Billion total Mach', icon: '🌌', req: s => s.totalMachEarned >= 1000000000 },
+      { id: 'ach6', name: 'Warp Drive Mastery', desc: 'Earn 1 Trillion total Mach', icon: '🌠', req: s => s.totalMachEarned >= 1000000000000 },
+      { id: 'ach_m1', name: 'Quadrillionaire Jet', desc: 'Earn 1 Quadrillion total Mach', icon: '💎', req: s => s.totalMachEarned >= 1e15 },
+      { id: 'ach_m2', name: 'Cosmic God of Mach', desc: 'Earn 1 Quintillion total Mach', icon: '🪐', req: s => s.totalMachEarned >= 1e18 },
+      { id: 'ach_m3', name: 'Sextillionaire Supreme', desc: 'Earn 1 Sextillion total Mach', icon: '💫', req: s => s.totalMachEarned >= 1e21 },
+      { id: 'ach_m4', name: 'Nonillion Speed Demon', desc: 'Earn 1 Nonillion total Mach', icon: '☄️', req: s => s.totalMachEarned >= 1e30 },
+
+      { id: 'ach10', name: 'Finger Fueling', desc: 'Click the Rainbow F-22 100 times', icon: '👆', req: s => (s.totalClicks || 0) >= 100 },
+      { id: 'ach11', name: 'Button Masher', desc: 'Click the Rainbow F-22 1,000 times', icon: '🔥', req: s => (s.totalClicks || 0) >= 1000 },
+      { id: 'ach_c1', name: 'Carpal Tunnel Ace', desc: 'Click the Rainbow F-22 5,000 times', icon: '⚡', req: s => (s.totalClicks || 0) >= 5000 },
+      { id: 'ach_c2', name: 'Speed Of Sound Clicks', desc: 'Click the Rainbow F-22 25,000 times', icon: '🏎️', req: s => (s.totalClicks || 0) >= 25000 },
+      { id: 'ach_c3', name: 'Ten Million Clicks Club', desc: 'Click the Rainbow F-22 100,000 times', icon: '🦾', req: s => (s.totalClicks || 0) >= 100000 },
+
+      { id: 'ach7', name: 'Sky Catcher', desc: 'Catch 1 falling Mini F-22', icon: '🛸', req: s => s.jetsCaught >= 1 },
+      { id: 'ach8', name: 'Storm Chaser', desc: 'Catch 25 Mini F-22s', icon: '🌪️', req: s => s.jetsCaught >= 25 },
+      { id: 'ach9', name: 'Ace Interceptor', desc: 'Catch 100 Mini F-22s', icon: '🎯', req: s => s.jetsCaught >= 100 },
+      { id: 'ach_j1', name: 'Air Traffic Controller', desc: 'Catch 500 Mini F-22s', icon: '🛰️', req: s => s.jetsCaught >= 500 },
+      { id: 'ach_j2', name: 'Jet Magnet', desc: 'Catch 2,500 Mini F-22s', icon: '🧲', req: s => s.jetsCaught >= 2500 },
+
+      { id: 'ach12', name: 'Weather Tactician', desc: 'Trigger 5 Weather Events', icon: '🌧️', req: s => (s.eventsTriggered || 0) >= 5 },
+      { id: 'ach13', name: 'Master Meteorologist', desc: 'Trigger 25 Weather Events', icon: '⛈️', req: s => (s.eventsTriggered || 0) >= 25 },
+      { id: 'ach_e1', name: 'Atmospheric Disruptor', desc: 'Trigger 100 Weather Events', icon: '🌩️', req: s => (s.eventsTriggered || 0) >= 100 },
+      { id: 'ach_e2', name: 'Climate Architect', desc: 'Trigger 500 Weather Events', icon: '☀️', req: s => (s.eventsTriggered || 0) >= 500 },
+
+      { id: 'ach14', name: 'Re-Flight Veteran', desc: 'Perform your first Re-Flight', icon: '🏅', req: s => s.prestigeCount >= 1 },
+      { id: 'ach15', name: 'Seasoned Aviator', desc: 'Perform 5 Re-Flights', icon: '🎖️', req: s => s.prestigeCount >= 5 },
+      { id: 'ach16', name: 'Sonic Legend', desc: 'Perform 10 Re-Flights', icon: '👑', req: s => s.prestigeCount >= 10 },
+      { id: 'ach_p0', name: 'Re-Flight Mastermind', desc: 'Perform 50 Re-Flights', icon: '🌟', req: s => s.prestigeCount >= 50 },
+      { id: 'ach17', name: 'Medal Collector', desc: 'Accumulate 10 Sonic Medals', icon: '💎', req: s => s.medals >= 10 },
+      { id: 'ach18', name: 'Vault of Medals', desc: 'Accumulate 100 Sonic Medals', icon: '🏛️', req: s => s.medals >= 100 },
+      { id: 'ach_p1', name: 'Medal Overlord', desc: 'Accumulate 1,000 Sonic Medals', icon: '🏆', req: s => s.medals >= 1000 },
+      { id: 'ach_p2', name: 'Transcendence', desc: 'Accumulate 10,000 Sonic Medals', icon: '✨', req: s => s.medals >= 10000 },
+      { id: 'ach_p3', name: 'Speedrunner Disapproval', desc: 'Accumulate 500,000 Sonic Medals', icon: '🛑', req: s => s.medals >= 500000 },
+
+      { id: 'ach_u1', name: 'Mechanic', desc: 'Own 25 total Hangar Upgrades', icon: '🔧', req: s => Object.values(s.upgrades).reduce((a,b)=>a+b, 0) >= 25 },
+      { id: 'ach_u2', name: 'Chief Engineer', desc: 'Own 100 total Hangar Upgrades', icon: '⚙️', req: s => Object.values(s.upgrades).reduce((a,b)=>a+b, 0) >= 100 },
+      { id: 'ach_u3', name: 'Tech Tree Completionist', desc: 'Unlock all Medal Tech Upgrades', icon: '🌳', req: s => Object.keys(s.prestigeUpgrades).length >= PRESTIGE_UPGRADES.length },
+
+      { id: 'ach_a1', name: 'DJ Controller', desc: 'Skip 10 music tracks', icon: '📻', req: s => (s.tracksSkipped || 0) >= 10 },
+      { id: 'ach_a2', name: 'Lucky Radio Listener', desc: 'Roll and play a Rare BGM track', icon: '🎶', req: s => (s.rareTracksPlayed || 0) >= 1 },
+      { id: 'ach_a3', name: '1% Listener', desc: 'Roll the 1% Ultra-Rare track', icon: '🐉', req: s => !!s.ultraRarePlayed }
+    ];
+
+    // DOM ELEMENTS
+    const machDisplay = document.getElementById('mach-count');
+    const mpsDisplay = document.getElementById('mps-count');
+    const medalsDisplay = document.getElementById('medals-count');
+    const overdriveBanner = document.getElementById('overdrive-banner');
+    const jetContainer = document.getElementById('jet-container');
+    const mainSection = document.getElementById('main-section');
+    const upgradesTab = document.getElementById('tab-upgrades');
+    const eventsTab = document.getElementById('events-list');
+    const prestigeUpgradesList = document.getElementById('prestige-upgrades-list');
+    const achievementsTab = document.getElementById('tab-achievements');
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      
+      event.target.classList.add('active');
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+    }
+
+    function formatNum(num) {
+      if (num >= 1e30) return (num / 1e30).toFixed(2) + 'No';
+      if (num >= 1e27) return (num / 1e27).toFixed(2) + 'Oc';
+      if (num >= 1e24) return (num / 1e24).toFixed(2) + 'Sp';
+      if (num >= 1e21) return (num / 1e21).toFixed(2) + 'Sx';
+      if (num >= 1e18) return (num / 1e18).toFixed(2) + 'Qi';
+      if (num >= 1e15) return (num / 1e15).toFixed(2) + 'Qa';
+      if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+      if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+      if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+      if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
+      return Math.floor(num);
+    }
+
+    function isOverdriveActive() {
+      return Date.now() < state.overdriveEndTime;
+    }
+
+    function meetsUpgradeRequirements(u) {
+      if (u.reqMedals && state.medals < u.reqMedals) return false;
+      if (u.reqPrestige && state.prestigeCount < u.reqPrestige) return false;
+      return true;
+    }
+
+    function getMPS() {
+      let baseMps = BASE_UPGRADES
+        .filter(u => u.type === 'auto')
+        .reduce((sum, u) => sum + ((state.upgrades[u.id] || 0) * u.power), 0);
+
+      let medalPower = 0.50;
+      if (state.prestigeUpgrades['pu4']) medalPower = 0.75;
+      if (state.prestigeUpgrades['pu12']) medalPower = 1.50;
+
+      let medalMult = 1 + (state.medals * medalPower);
+      let mpsMult = state.prestigeUpgrades['pu2'] ? 1.25 : 1.0;
+      let odFactor = state.prestigeUpgrades['pu7'] ? 3.0 : 2.0;
+      let odMult = isOverdriveActive() ? odFactor : 1.0;
+
+      let globalMult = state.prestigeUpgrades['pu8'] ? state.prestigeUpgrades['pu8'].power : 1.0;
+      let endgameMult = state.prestigeUpgrades['pu10'] ? state.prestigeUpgrades['pu10'].power : 1.0;
+      let endgameMult2 = state.prestigeUpgrades['pu11'] ? state.prestigeUpgrades['pu11'].power : 1.0;
+      let reflightScale = state.prestigeUpgrades['pu13'] ? Math.pow(2, Math.floor(state.prestigeCount / 5)) : 1.0;
+
+      let spec3Mult = 1 + ((state.upgrades['spec3'] || 0) * 0.5);
+
+      return baseMps * medalMult * mpsMult * odMult * spec3Mult * globalMult * endgameMult * endgameMult2 * reflightScale;
+    }
+
+    function getClickPower() {
+      let baseClick = 1 + BASE_UPGRADES
+        .filter(u => u.type === 'click')
+        .reduce((sum, u) => sum + ((state.upgrades[u.id] || 0) * u.power), 0);
+
+      if (state.prestigeUpgrades['pu6']) {
+        baseClick *= (1 + state.prestigeCount);
+      }
+
+      let medalPower = 0.50;
+      if (state.prestigeUpgrades['pu4']) medalPower = 0.75;
+      if (state.prestigeUpgrades['pu12']) medalPower = 1.50;
+
+      let medalMult = 1 + (state.medals * medalPower);
+      let clickMult = state.prestigeUpgrades['pu1'] ? 2 : 1;
+      let ultraClick = state.prestigeUpgrades['pu14'] ? state.prestigeUpgrades['pu14'].power : 1.0;
+      let odFactor = state.prestigeUpgrades['pu7'] ? 3.0 : 2.0;
+      let odMult = isOverdriveActive() ? odFactor : 1.0;
+
+      let globalMult = state.prestigeUpgrades['pu8'] ? state.prestigeUpgrades['pu8'].power : 1.0;
+      let endgameMult = state.prestigeUpgrades['pu10'] ? state.prestigeUpgrades['pu10'].power : 1.0;
+      let endgameMult2 = state.prestigeUpgrades['pu11'] ? state.prestigeUpgrades['pu11'].power : 1.0;
+
+      return baseClick * medalMult * clickMult * ultraClick * odMult * globalMult * endgameMult * endgameMult2;
+    }
+
+    function getEventCost(ev) {
+      const currentMps = getMPS();
+      return Math.floor(ev.baseCost + (currentMps * ev.mpsScaleFactor));
+    }
+
+    function getEventCooldownRemaining(evId) {
+      const endTime = state.eventCooldowns ? (state.eventCooldowns[evId] || 0) : 0;
+      const remaining = Math.ceil((endTime - Date.now()) / 1000);
+      return Math.max(0, remaining);
+    }
+
+    function triggerEvent(ev) {
+      const cost = getEventCost(ev);
+      const cd = getEventCooldownRemaining(ev.id);
+
+      if (cd > 0) return;
+      if (state.mach >= cost) {
+        state.mach -= cost;
+        if (!state.eventCooldowns) state.eventCooldowns = {};
+        state.eventCooldowns[ev.id] = Date.now() + (ev.cooldownSeconds * 1000);
+        state.eventsTriggered = (state.eventsTriggered || 0) + 1;
+        playSFX('event');
+        ev.action();
+        updateUI();
+      }
+    }
+
+    // MAIN CLICK HANDLER
+    jetContainer.addEventListener('click', (e) => {
+      playSFX('click');
+      state.totalClicks = (state.totalClicks || 0) + 1;
+      const added = getClickPower();
+      state.mach += added;
+      state.totalMachEarned += added;
+      createParticle(e.clientX, e.clientY, `+${formatNum(added)}`);
+      updateUI();
+    });
+
+    function createParticle(x, y, text) {
+      const particle = document.createElement('div');
+      particle.className = 'click-particle';
+      particle.innerText = text;
+      particle.style.left = `${x - 15 + (Math.random() * 30 - 15)}px`;
+      particle.style.top = `${y - 20}px`;
+      document.body.appendChild(particle);
+      setTimeout(() => particle.remove(), 850);
+    }
+
+    // FALLING EVENT JETS
+    function spawnMiniF22() {
+      const miniJet = document.createElement('img');
+      miniJet.src = 'assets/rainbow-f22.png';
+      miniJet.className = 'mini-f22-event';
+      miniJet.style.left = `${Math.random() * 80 + 5}%`;
+
+      miniJet.onclick = (e) => {
+        e.stopPropagation();
+        playSFX('click');
+        state.jetsCaught++;
+
+        if (Math.random() < 0.5) {
+          const reward = Math.max(25, getMPS() * 15 + getClickPower() * 10);
+          state.mach += reward;
+          state.totalMachEarned += reward;
+          createParticle(e.clientX, e.clientY, `🚀 +${formatNum(reward)} MACH!`);
+        } else {
+          triggerOverdrive(7);
+          createParticle(e.clientX, e.clientY, `⚡ OVERDRIVE!`);
+        }
+
+        miniJet.remove();
+        updateUI();
+      };
+
+      mainSection.appendChild(miniJet);
+      setTimeout(() => { if (miniJet.parentNode) miniJet.remove(); }, 6000);
+    }
+
+    function triggerF22Rain(count) {
+      for (let i = 0; i < count; i++) {
+        setTimeout(spawnMiniF22, i * 400);
+      }
+    }
+
+    function triggerOverdrive(seconds) {
+      state.overdriveEndTime = Math.max(state.overdriveEndTime, Date.now()) + (seconds * 1000);
+    }
+
+    setInterval(() => {
+      const extraRate = (state.upgrades['e1'] || 0) * 0.05;
+      const baseChance = 0.05 + extraRate;
+
+      if (Math.random() < baseChance) {
+        spawnMiniF22();
+      }
+    }, 10000);
+
+    function getUpgradeCost(u) {
+      const count = state.upgrades[u.id] || 0;
+      let discount = state.prestigeUpgrades['pu3'] ? 0.90 : 1.0;
+      if (state.prestigeUpgrades['pu5']) discount *= 0.85;
+
+      return Math.floor(u.cost * Math.pow(u.mult, count) * discount);
+    }
+
+    function buyUpgrade(u) {
+      if (!meetsUpgradeRequirements(u)) return;
+
+      const cost = getUpgradeCost(u);
+      if (state.mach >= cost) {
+        state.mach -= cost;
+        state.upgrades[u.id] = (state.upgrades[u.id] || 0) + 1;
+        playSFX('buy');
+        updateUI();
+      }
+    }
+
+    function buildStaticUI() {
+      upgradesTab.innerHTML = '';
+      BASE_UPGRADES.forEach(u => {
+        const card = document.createElement('div');
+        const isPrestigeSpecial = u.reqMedals || u.reqPrestige;
+        
+        card.className = `upgrade-card ${isPrestigeSpecial ? 'prestige-locked' : ''}`;
+        card.id = `upg-card-${u.id}`;
+        card.onclick = () => buyUpgrade(u);
+
+        let reqText = '';
+        if (u.reqPrestige || u.reqMedals) {
+          reqText = `<div class="req-tag">🔒 Requires: ${u.reqPrestige || 0} Re-Flights & ${u.reqMedals || 0} Medals</div>`;
+        }
+
+        card.innerHTML = `
+          <div class="upgrade-info">
+            <h4>${u.name} <span class="upgrade-count" id="upg-count-${u.id}" style="display:none;">0</span></h4>
+            <p>${u.desc}</p>
+            ${reqText}
+          </div>
+          <div class="upgrade-cost" id="upg-cost-${u.id}">0 Mach</div>
+        `;
+        upgradesTab.appendChild(card);
+      });
+
+      eventsTab.innerHTML = '';
+      EVENT_SHOP.forEach(ev => {
+        const card = document.createElement('div');
+        card.className = 'upgrade-card';
+        card.id = `ev-card-${ev.id}`;
+        card.onclick = () => triggerEvent(ev);
+
+        card.innerHTML = `
+          <div class="upgrade-info">
+            <h4>${ev.name}</h4>
+            <p>${ev.desc}</p>
+          </div>
+          <div class="upgrade-cost" id="ev-cost-${ev.id}">0 Mach</div>
+        `;
+        eventsTab.appendChild(card);
+      });
+
+      prestigeUpgradesList.innerHTML = '';
+      PRESTIGE_UPGRADES.forEach(pu => {
+        const card = document.createElement('div');
+        card.className = 'upgrade-card';
+        card.id = `pu-card-${pu.id}`;
+        card.onclick = () => {
+          if (state.medals >= pu.cost && !state.prestigeUpgrades[pu.id]) {
+            state.medals -= pu.cost;
+            state.prestigeUpgrades[pu.id] = true;
+            playSFX('buy');
+            updateUI();
+          }
+        };
+
+        card.innerHTML = `
+          <div class="upgrade-info">
+            <h4>${pu.name} <span class="upgrade-count" id="pu-status-${pu.id}" style="display:none;">ACTIVE</span></h4>
+            <p>${pu.desc}</p>
+          </div>
+          <div class="upgrade-cost">${formatNum(pu.cost)} Medals</div>
+        `;
+        prestigeUpgradesList.appendChild(card);
+      });
+    }
+
+    function updateUIValues() {
+      BASE_UPGRADES.forEach(u => {
+        const card = document.getElementById(`upg-card-${u.id}`);
+        const countBadge = document.getElementById(`upg-count-${u.id}`);
+        const costText = document.getElementById(`upg-cost-${u.id}`);
+
+        const cost = getUpgradeCost(u);
+        const count = state.upgrades[u.id] || 0;
+        const meetsReq = meetsUpgradeRequirements(u);
+        const canAfford = state.mach >= cost && meetsReq;
+
+        card.classList.toggle('disabled', !canAfford);
+        costText.innerText = meetsReq ? `${formatNum(cost)} Mach` : 'LOCKED';
+
+        if (count > 0) {
+          countBadge.style.display = 'inline-block';
+          countBadge.innerText = count;
+        } else {
+          countBadge.style.display = 'none';
+        }
+      });
+
+      EVENT_SHOP.forEach(ev => {
+        const card = document.getElementById(`ev-card-${ev.id}`);
+        const costText = document.getElementById(`ev-cost-${ev.id}`);
+        const cost = getEventCost(ev);
+        const cd = getEventCooldownRemaining(ev.id);
+
+        if (cd > 0) {
+          card.classList.add('disabled');
+          costText.innerText = `⏳ ${cd}s`;
+        } else {
+          card.classList.toggle('disabled', state.mach < cost);
+          costText.innerText = `${formatNum(cost)} Mach`;
+        }
+      });
+
+      PRESTIGE_UPGRADES.forEach(pu => {
+        const card = document.getElementById(`pu-card-${pu.id}`);
+        const badge = document.getElementById(`pu-status-${pu.id}`);
+        const bought = !!state.prestigeUpgrades[pu.id];
+        const canAfford = state.medals >= pu.cost && !bought;
+
+        card.classList.toggle('disabled', !canAfford && !bought);
+        badge.style.display = bought ? 'inline-block' : 'none';
+      });
+
+      renderAchievements();
+      calculateCompletion();
+    }
+
+    function getPendingMedals() {
+      if (state.totalMachEarned < 100000) return 0;
+      return Math.floor(Math.pow(state.totalMachEarned / 100000, 0.25));
+    }
+
+    function triggerPrestige() {
+      const pending = getPendingMedals();
+      if (pending <= 0) return;
+
+      playSFX('event');
+      state.medals += pending;
+      state.prestigeCount++;
+      state.mach = state.prestigeUpgrades['pu9'] ? 1000000 : 0;
+      state.totalMachEarned = 0;
+      state.upgrades = {};
+
+      updateUI();
+      switchTab('upgrades');
+    }
+
+    // 100% COMPLETION CALCULATOR
+    function calculateCompletion() {
+      let totalTasks = 0;
+      let completedTasks = 0;
+
+      // 1. Hangar Upgrades (At least 1 level purchased)
+      BASE_UPGRADES.forEach(u => {
+        totalTasks++;
+        if ((state.upgrades[u.id] || 0) > 0) completedTasks++;
+      });
+
+      // 2. Medal Tech Upgrades
+      PRESTIGE_UPGRADES.forEach(pu => {
+        totalTasks++;
+        if (state.prestigeUpgrades[pu.id]) completedTasks++;
+      });
+
+      // 3. Achievements
+      ACHIEVEMENTS.forEach(ach => {
+        totalTasks++;
+        if (state.achievements[ach.id]) completedTasks++;
+      });
+
+      let percent = ((completedTasks / totalTasks) * 100).toFixed(1);
+      document.getElementById('completion-text').innerText = `${percent}%`;
+      document.getElementById('completion-bar').style.width = `${percent}%`;
+    }
+
+    function renderAchievements() {
+      achievementsTab.innerHTML = '';
+      ACHIEVEMENTS.forEach(ach => {
+        const isUnlockedNow = ach.req(state);
+        const wasUnlockedBefore = !!state.achievements[ach.id];
+
+        if (isUnlockedNow && !wasUnlockedBefore) {
+          state.achievements[ach.id] = true;
+          queueAchievement(ach);
+        }
+
+        const card = document.createElement('div');
+        card.className = `achievement-card ${isUnlockedNow ? 'unlocked' : ''}`;
+        card.innerHTML = `
+          <div class="ach-icon">${ach.icon}</div>
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">${ach.name}</div>
+            <div style="font-size:0.75rem; color:#9090b0;">${ach.desc}</div>
+          </div>
+        `;
+        achievementsTab.appendChild(card);
+      });
+    }
+
+    function updateUI() {
+      machDisplay.innerText = `${formatNum(state.mach)} Mach`;
+      mpsDisplay.innerText = `${formatNum(getMPS())} Mach / sec`;
+
+      if (isOverdriveActive()) {
+        overdriveBanner.style.display = 'inline-block';
+      } else {
+        overdriveBanner.style.display = 'none';
+      }
+
+      if (state.medals > 0 || state.prestigeCount > 0) {
+        medalsDisplay.style.display = 'block';
+        let medalVal = 50;
+        if (state.prestigeUpgrades['pu4']) medalVal = 75;
+        if (state.prestigeUpgrades['pu12']) medalVal = 150;
+
+        const boostVal = state.medals * medalVal;
+        medalsDisplay.innerText = `🏅 ${formatNum(state.medals)} Sonic Medals (+${formatNum(boostVal)}% Boost)`;
+      }
+
+      document.getElementById('pending-medals').innerText = `${formatNum(getPendingMedals())} Medals`;
+      document.getElementById('prestige-btn').disabled = getPendingMedals() <= 0;
+
+      updateUIValues();
+    }
+
+    function saveGame() {
+      localStorage.setItem('rainbow_f22_save', JSON.stringify(state));
+    }
+
+    function loadGame() {
+      const data = localStorage.getItem('rainbow_f22_save');
+      if (data) {
+        try { state = { ...state, ...JSON.parse(data) }; } catch(e) {}
+      }
+    }
+
+    function exportSave() {
+      prompt("Copy your export save code:", btoa(JSON.stringify(state)));
+    }
+
+    function importSave() {
+      const code = prompt("Paste your save code here:");
+      if (code) {
+        try {
+          state = JSON.parse(atob(code));
+          saveGame();
+          updateUI();
+        } catch(e) {
+          alert("Invalid save code!");
+        }
+      }
+    }
+
+    function resetGame() {
+      if (confirm("Are you sure you want to reset ALL progress? This cannot be undone!")) {
+        localStorage.removeItem('rainbow_f22_save');
+        location.reload();
+      }
+    }
+
+    // GAME TICK LOOP
+    setInterval(() => {
+      const mps = getMPS();
+      if (mps > 0) {
+        const add = mps / 10;
+        state.mach += add;
+        state.totalMachEarned += add;
+      }
+      updateUI();
+    }, 100);
+
+    setInterval(saveGame, 5000);
+
+    // Initial Startup
+    buildStaticUI();
+    loadGame();
+    updateAudioSettings();
+    updateUI();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+/* BulletStorm — functional styles only.
+   All visual/layout styling is handled in index.html. */
+
+#gameCanvas {
+  display: none;
+  width: 100vw;
+  height: 100vh;
+}
+
+#levelButtons button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

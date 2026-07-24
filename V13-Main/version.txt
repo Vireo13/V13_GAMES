@@ -1,0 +1,61 @@
+V13 Games v1.0.0 (8/?/2026)
+
+quote o' the update: "FULL RELEASE FINALLY"
+
+changelog:
+    General Changes:
+        - Temporarily removed games from the launcher that were non-functional or unpolished
+        - Numerous bug fixes across the board
+        - Major reworks to existing games
+        - Launcher now changes color depending on the hour of day
+        - New track added to launcher
+
+    New Games:
+        - Minesweeper
+        - Ball on Inclined Plane Game
+        - BeatGroove
+        - Rainbow F-22 Clicker
+        - Aether Ascesnt
+        - Breakout
+        - Wordle
+        - 2048
+        - Paper.io Clone
+        - Suika Game (Watermelon thingy)
+        - Block Blast
+        - Breakout
+
+    Ball on Inclined Plane Game Changes:
+        - Officially added to V13 Games
+        - Bug fixes and stability improvements
+
+    Slither Game Changes:
+        - Numerous bug fixes
+
+    Triangular Movement Game Changes:
+        - Complete rework; now fully playable and fun!
+
+    Tower Defense Changes:
+        - Added new towers
+        - Introduced spells
+        - Expanded details in the Tower Info menu
+        - General bug fixes
+
+    Flappy Bird Changes:
+        - Renamed to "Flappy Yellow Potato" (because it no longer resembles a bird)
+        - Slightly upgraded graphics
+
+    Wall Changes:
+        - Reworked overall visual style
+
+    Snake Changes:
+        - Slightly improved graphics
+        - Bug fixes
+
+
+roadmap:
+    - Fix remaining issues
+    - Add even more games
+    - STEAL GAMES TO HAVE MORE FASTER
+
+random stuff:
+    - Gemini actually pretty good

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pocket Monsters: Genesis Edition</title>
+<style>
+  :root {
+    --gbc-bg: #1a1c23;
+    --gbc-screen-border: #737588;
+    --gbc-bezel: #383a48;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    background: var(--gbc-bg);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+  }
+
+  #gbcContainer {
+    background: var(--gbc-bezel);
+    padding: 20px;
+    border-radius: 12px 12px 36px 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+  }
+
+  #screenFrame {
+    background: var(--gbc-screen-border);
+    padding: 12px;
+    border-radius: 6px;
+    position: relative;
+  }
+
+  canvas {
+    background: #9bbc0f;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Dev Console Overlay */
+  #devConsole {
+    display: none;
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 320px;
+    height: 288px;
+    background: rgba(15, 56, 15, 0.95);
+    color: #9bbc0f;
+    border: 2px solid #8bac0f;
+    padding: 8px;
+    box-sizing: border-box;
+    font-size: 10px;
+    z-index: 100;
+    flex-direction: column;
+  }
+
+  #consoleLog {
+    flex: 1;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    margin-bottom: 6px;
+  }
+
+  #consoleInput {
+    background: #0f380f;
+    border: 1px solid #8bac0f;
+    color: #9bbc0f;
+    font-family: inherit;
+    font-size: 10px;
+    padding: 4px;
+    outline: none;
+  }
+
+  /* Game Boy Controls */
+  #controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .main-controls {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 34px);
+    grid-template-rows: repeat(3, 34px);
+    gap: 2px;
+  }
+
+  .btn {
+    background: #222;
+    border: none;
+    color: #fff;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+    box-shadow: 0 3px #000;
+  }
+
+  .btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px #000;
+  }
+
+  .action-btns {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn-round {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #a11;
+  }
+
+  .meta-btns {
+    display: flex;
+    gap: 20px;
+  }
+
+  .btn-pill {
+    width: 50px;
+    height: 14px;
+    border-radius: 8px;
+    background: #555;
+    font-size: 8px;
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+
+  <div id="gbcContainer">
+    <div id="screenFrame">
+      <canvas id="gameCanvas" width="160" height="144"></canvas>
+
+      <div id="devConsole">
+        <div id="consoleLog">--- CHEAT CONSOLE ACTIVE ---&#10;Type 'help' for commands.</div>
+        <input type="text" id="consoleInput" placeholder="Enter command..." />
+      </div>
+    </div>
+
+    <div id="controls">
+      <div class="main-controls">
+        <div class="dpad">
+          <div></div>
+          <button class="btn" id="btnUp">▲</button>
+          <div></div>
+          <button class="btn" id="btnLeft">◄</button>
+          <div></div>
+          <button class="btn" id="btnRight">►</button>
+          <div></div>
+          <button class="btn" id="btnDown">▼</button>
+          <div></div>
+        </div>
+        <div class="action-btns">
+          <button class="btn btn-round" id="btnB">B</button>
+          <button class="btn btn-round" id="btnA">A</button>
+        </div>
+      </div>
+      <div class="meta-btns">
+        <button class="btn btn-pill" id="btnSelect">SELECT</button>
+        <button class="btn btn-pill" id="btnStart">START</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sprites.js"></script>
+  <script src="pokemon.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>

@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aether Ascent</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0d131a;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+  }
+  
+  #gameWrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    overflow: hidden;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    font-weight: bold;
+    font-size: 16px;
+    text-shadow: 2px 2px 0px #000;
+    z-index: 10;
+  }
+
+  .hud-box {
+    background: rgba(13, 19, 26, 0.85);
+    padding: 8px 14px;
+    border: 2px solid #38b000;
+    border-radius: 6px;
+    pointer-events: auto;
+  }
+
+  .accent { color: #70e000; }
+  .gold { color: #ffdd00; }
+  .best { color: #38b000; }
+
+  /* DEBUG MENU */
+  #debugMenu {
+    position: absolute;
+    top: 65px;
+    right: 16px;
+    width: 280px;
+    background: rgba(13, 19, 26, 0.92);
+    border: 2px solid #ff0055;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    color: #00ffcc;
+    z-index: 30;
+    display: none;
+    box-shadow: 0 0 15px rgba(255, 0, 85, 0.4);
+  }
+
+  #debugMenu h3 {
+    color: #ff0055;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #ff0055;
+    padding-bottom: 4px;
+  }
+
+  .debug-section {
+    margin-bottom: 10px;
+  }
+
+  .debug-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .debug-btn {
+    background: #1f2937;
+    color: #00ffcc;
+    border: 1px solid #00ffcc;
+    padding: 5px 8px;
+    margin: 2px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.1s;
+  }
+
+  .debug-btn:hover {
+    background: #00ffcc;
+    color: #0d131a;
+  }
+
+  .debug-btn.active {
+    background: #ff0055;
+    color: #fff;
+    border-color: #ff0055;
+  }
+
+  .debug-input {
+    width: 70px;
+    background: #111;
+    color: #00ffcc;
+    border: 1px solid #00ffcc;
+    padding: 3px 6px;
+    font-family: inherit;
+    font-size: 11px;
+    border-radius: 4px;
+  }
+
+  /* OVERLAYS */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(13, 19, 26, 0.94);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    z-index: 20;
+  }
+
+  #titleScreen h1 {
+    font-size: 52px;
+    color: #70e000;
+    text-shadow: 4px 4px 0px #000, 0 0 15px rgba(112, 224, 0, 0.4);
+    letter-spacing: 4px;
+    text-align: center;
+  }
+
+  #titleScreen .subtitle {
+    font-size: 15px;
+    color: #ffdd00;
+    margin-top: -15px;
+    text-shadow: 2px 2px 0px #000;
+    text-align: center;
+  }
+
+  .menu-btn {
+    background: #1e2a38;
+    color: #fff;
+    border: 3px solid #38b000;
+    padding: 14px 32px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 8px;
+    box-shadow: 0 6px 0 #0f151c;
+    transition: all 0.1s ease;
+    width: 240px;
+  }
+
+  .menu-btn:hover {
+    background: #38b000;
+    color: #0d131a;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 0 #0f151c;
+  }
+
+  .menu-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    border-color: #555;
+  }
+
+  #loadingScreen { display: none; }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid #1e2a38;
+    border-top: 5px solid #70e000;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<div id="gameWrapper">
+  <div id="hud">
+    <div class="hud-box">ALTITUDE: <span id="altMeters" class="accent">0</span>m</div>
+    <div class="hud-box">CHECKPOINT: <span id="cpMeters" class="gold">0</span>m</div>
+    <div class="hud-box">BEST: <span id="bestMeters" class="best">0</span>m</div>
+    <button class="debug-btn" onclick="toggleDebugMenu()">DEBUG [~]</button>
+  </div>
+
+  <div id="debugMenu">
+    <h3>🛠️ DEBUG & CHEATS</h3>
+    
+    <div class="debug-section">
+      <div class="debug-row"><span>FPS:</span> <span id="dbgFps">60</span></div>
+      <div class="debug-row"><span>POS (X, Y):</span> <span id="dbgPos">0, 0</span></div>
+      <div class="debug-row"><span>VEL (VY):</span> <span id="dbgVel">0.00</span></div>
+      <div class="debug-row"><span>PLATFORMS:</span> <span id="dbgPlatforms">0</span></div>
+      <div class="debug-row"><span>BGM:</span> <span id="dbgTrack">None</span></div>
+    </div>
+
+    <div class="debug-section">
+      <div style="font-weight:bold; margin-bottom: 4px; color:#ffdd00;">CHEATS</div>
+      <button class="debug-btn" id="flyBtn" onclick="toggleFlyMode()">FLY / NOCLIP: OFF</button>
+    </div>
+
+    <div class="debug-section">
+      <div style="font-weight:bold; margin-bottom: 4px; color:#ffdd00;">TELEPORT</div>
+      <div>
+        <button class="debug-btn" onclick="teleportDelta(500)">+500m</button>
+        <button class="debug-btn" onclick="teleportDelta(1000)">+1000m</button>
+        <button class="debug-btn" onclick="teleportTo(5000)">5000m</button>
+      </div>
+      <div style="margin-top: 6px;">
+        <input type="number" id="tpInput" class="debug-input" placeholder="Meters..." value="2500">
+        <button class="debug-btn" onclick="teleportToInput()">GO</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="titleScreen" class="overlay">
+    <h1>AETHER ASCENT</h1>
+    <div class="subtitle">PRECISION CLIMBING PLATFORMER</div>
+    <button class="menu-btn" id="continueBtn" onclick="startLoadingProcess(true)">CONTINUE</button>
+    <button class="menu-btn" onclick="startLoadingProcess(false)">NEW GAME</button>
+  </div>
+
+  <div id="loadingScreen" class="overlay">
+    <div class="spinner"></div>
+    <div style="font-size: 18px; color: #70e000; font-weight: bold;" id="loadingStatus">
+      BUILDING CURATED ASCENT...
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+// -------------------------------------------------------------------------
+// CONSTANTS & GAME STATE
+// -------------------------------------------------------------------------
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let CANVAS_WIDTH = window.innerWidth;
+let CANVAS_HEIGHT = window.innerHeight;
+
+function resizeCanvas() {
+  CANVAS_WIDTH = window.innerWidth;
+  CANVAS_HEIGHT = window.innerHeight;
+  canvas.width = CANVAS_WIDTH;
+  canvas.height = CANVAS_HEIGHT;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+const PIXELS_PER_METER = 16; 
+const CHECKPOINT_INTERVAL = 250; 
+const RESPRAWN_FALL_LIMIT = 50 * PIXELS_PER_METER; 
+
+const MAX_JUMP_HEIGHT = 90;
+const MAX_JUMP_REACH = 190;
+const MANUAL_STAGE_LIMIT = 5000; 
+const MAX_ALTITUDE_BACKGROUND = 50000; 
+
+let gameStarted = false;
+let debugMode = false;
+let cheatFly = false;
+
+// Input Handler
+const keys = { left: false, right: false, up: false, down: false, jump: false };
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Backquote') {
+    toggleDebugMenu();
+    return;
+  }
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+  if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+  if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = true;
+  if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = true;
+  if (['Space'].includes(e.code)) keys.jump = true;
+});
+
+window.addEventListener('keyup', e => {
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+  if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+  if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = false;
+  if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = false;
+  if (['Space'].includes(e.code)) keys.jump = false;
+});
+
+function getYToMeters(y) {
+  return Math.max(0, Math.floor(-y / PIXELS_PER_METER));
+}
+
+function getMetersToY(m) {
+  return -m * PIXELS_PER_METER;
+}
+
+// -------------------------------------------------------------------------
+// DEBUG MENU CONTROLS
+// -------------------------------------------------------------------------
+function toggleDebugMenu() {
+  debugMode = !debugMode;
+  document.getElementById('debugMenu').style.display = debugMode ? 'block' : 'none';
+}
+
+function toggleFlyMode() {
+  cheatFly = !cheatFly;
+  const btn = document.getElementById('flyBtn');
+  if (cheatFly) {
+    btn.innerText = 'FLY / NOCLIP: ON';
+    btn.classList.add('active');
+  } else {
+    btn.innerText = 'FLY / NOCLIP: OFF';
+    btn.classList.remove('active');
+  }
+}
+
+function teleportTo(targetMeters) {
+  const targetY = getMetersToY(targetMeters);
+  player.x = CANVAS_WIDTH / 2 - player.w / 2;
+  player.y = targetY - 50;
+  player.vx = 0;
+  player.vy = 0;
+  if (targetMeters > getYToMeters(highestGeneratedY)) {
+    generateUpTo(targetMeters + 600);
+  }
+}
+
+function teleportDelta(deltaMeters) {
+  const currentMeters = getYToMeters(player.y);
+  teleportTo(currentMeters + deltaMeters);
+}
+
+function teleportToInput() {
+  const val = parseInt(document.getElementById('tpInput').value, 10);
+  if (!isNaN(val) && val >= 0) {
+    teleportTo(val);
+  }
+}
+
+// -------------------------------------------------------------------------
+// AUDIO SYSTEM (BGM & SYNTHESIZED SFX FALLBACKS)
+// -------------------------------------------------------------------------
+let audioCtx = null;
+let currentPlayingTrackName = 'None';
+
+function initAudioContext() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) audioCtx = new AudioContextClass();
+  }
+}
+
+const MUSIC_TRACKS = [
+  { id: 'greenpath',     minAlt: 0,     maxAlt: 2500,     src: 'assets/05. Greenpath.mp3',      element: null },
+  { id: 'queens_gardens', minAlt: 2500,  maxAlt: 10000,    src: "assets/16. Queen's Gardens.mp3", element: null },
+  { id: 'dream',          minAlt: 10000, maxAlt: 15000,    src: 'assets/21. Dream.mp3',          element: null },
+  { id: 'reflection',     minAlt: 15000, maxAlt: Infinity, src: 'assets/07. Reflection.mp3',     element: null }
+];
+
+MUSIC_TRACKS.forEach(t => {
+  const audio = new Audio(t.src);
+  audio.loop = true;
+  audio.volume = 0;
+  t.element = audio;
+});
+
+function updateMusic(currentMeters) {
+  const FADE_SPEED = 0.02;
+
+  MUSIC_TRACKS.forEach(track => {
+    if (!track.element) return;
+
+    const inRange = currentMeters >= track.minAlt && currentMeters < track.maxAlt;
+    
+    if (inRange) {
+      currentPlayingTrackName = track.id;
+      if (track.element.paused) {
+        track.element.play().catch(() => {});
+      }
+      if (track.element.volume < 1.0) {
+        track.element.volume = Math.min(1.0, track.element.volume + FADE_SPEED);
+      }
+    } else {
+      if (track.element.volume > 0.0) {
+        track.element.volume = Math.max(0.0, track.element.volume - FADE_SPEED);
+      } else if (!track.element.paused) {
+        track.element.pause();
+      }
+    }
+  });
+}
+
+const SFX_FILES = {
+  jump: 'assets/jump.wav',
+  land: 'assets/land.wav',
+  checkpoint: 'assets/checkpoint.wav',
+  bounce: 'assets/bounce.wav'
+};
+
+const sfxAudio = {};
+const sfxFailed = {};
+
+Object.keys(SFX_FILES).forEach(key => {
+  const audio = new Audio(SFX_FILES[key]);
+  audio.addEventListener('error', () => { sfxFailed[key] = true; });
+  sfxAudio[key] = audio;
+});
+
+function playSFX(type) {
+  initAudioContext();
+
+  if (sfxAudio[type] && !sfxFailed[type]) {
+    const sound = sfxAudio[type].cloneNode();
+    sound.volume = 0.6;
+    sound.play().catch(() => {
+      sfxFailed[type] = true;
+      playSynthSFX(type);
+    });
+    return;
+  }
+
+  playSynthSFX(type);
+}
+
+function playSynthSFX(type) {
+  if (!audioCtx) return;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  const now = audioCtx.currentTime;
+
+  if (type === 'jump') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(400, now + 0.12);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } else if (type === 'land') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(80, now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.08);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } else if (type === 'checkpoint') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.setValueAtTime(880, now + 0.1);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  } else if (type === 'bounce') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(200, now);
+    osc.frequency.exponentialRampToValueAtTime(600, now + 0.18);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+}
+
+// -------------------------------------------------------------------------
+// SPRITES & ASSETS
+// -------------------------------------------------------------------------
+const bgImg = new Image();
+bgImg.src = 'assets/gamebg.png';
+let bgLoaded = false;
+bgImg.onload = () => { bgLoaded = true; };
+
+const signImg = new Image();
+signImg.src = 'assets/sign.png';
+let signLoaded = false;
+signImg.onload = () => { signLoaded = true; };
+
+function createPixelSprite(width, height, drawFn) {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const cx = c.getContext('2d');
+  drawFn(cx);
+  return c;
+}
+
+const playerSprites = {
+  idle: createPixelSprite(32, 32, px => {
+    px.fillStyle = '#ff3333'; px.fillRect(8, 2, 16, 6); px.fillRect(16, 6, 12, 2);
+    px.fillStyle = '#ffcc99'; px.fillRect(10, 8, 12, 8);
+    px.fillStyle = '#000'; px.fillRect(18, 10, 3, 3);
+    px.fillStyle = '#1e3a8a'; px.fillRect(8, 16, 16, 10);
+    px.fillStyle = '#70e000'; px.fillRect(12, 16, 8, 10);
+    px.fillStyle = '#1f2937'; px.fillRect(10, 26, 5, 4); px.fillRect(17, 26, 5, 4);
+    px.fillStyle = '#8b5a2b'; px.fillRect(8, 29, 7, 3); px.fillRect(17, 29, 7, 3);
+  }),
+  walk1: createPixelSprite(32, 32, px => {
+    px.fillStyle = '#ff3333'; px.fillRect(8, 1, 16, 6); px.fillRect(16, 5, 12, 2);
+    px.fillStyle = '#ffcc99'; px.fillRect(10, 7, 12, 8);
+    px.fillStyle = '#000'; px.fillRect(18, 9, 3, 3);
+    px.fillStyle = '#1e3a8a'; px.fillRect(8, 15, 16, 10);
+    px.fillStyle = '#70e000'; px.fillRect(12, 15, 8, 10);
+    px.fillStyle = '#1f2937'; px.fillRect(6, 25, 6, 5); px.fillRect(18, 24, 5, 4);
+    px.fillStyle = '#8b5a2b'; px.fillRect(4, 29, 8, 3); px.fillRect(18, 27, 7, 3);
+  }),
+  walk2: createPixelSprite(32, 32, px => {
+    px.fillStyle = '#ff3333'; px.fillRect(8, 1, 16, 6); px.fillRect(16, 5, 12, 2);
+    px.fillStyle = '#ffcc99'; px.fillRect(10, 7, 12, 8);
+    px.fillStyle = '#000'; px.fillRect(18, 9, 3, 3);
+    px.fillStyle = '#1e3a8a'; px.fillRect(8, 15, 16, 10);
+    px.fillStyle = '#70e000'; px.fillRect(12, 15, 8, 10);
+    px.fillStyle = '#1f2937'; px.fillRect(10, 24, 5, 4); px.fillRect(18, 25, 6, 5);
+    px.fillStyle = '#8b5a2b'; px.fillRect(9, 27, 7, 3); px.fillRect(18, 29, 8, 3);
+  }),
+  jump: createPixelSprite(32, 32, px => {
+    px.fillStyle = '#ff3333'; px.fillRect(8, 0, 16, 6); px.fillRect(16, 4, 12, 2);
+    px.fillStyle = '#ffcc99'; px.fillRect(10, 6, 12, 8);
+    px.fillStyle = '#000'; px.fillRect(18, 8, 3, 3);
+    px.fillStyle = '#1e3a8a'; px.fillRect(8, 14, 16, 10);
+    px.fillStyle = '#70e000'; px.fillRect(12, 14, 8, 10);
+    px.fillStyle = '#1f2937'; px.fillRect(6, 22, 6, 6); px.fillRect(18, 22, 6, 6);
+    px.fillStyle = '#8b5a2b'; px.fillRect(5, 27, 7, 3); px.fillRect(18, 27, 7, 3);
+  })
+};
+
+const fallbackSignSprite = createPixelSprite(128, 128, px => {
+  px.fillStyle = '#654321'; px.fillRect(52, 60, 24, 68);
+  px.fillStyle = '#8b5a2b'; px.fillRect(8, 8, 112, 60);
+  px.fillStyle = '#4a2e16'; px.fillRect(12, 12, 104, 52);
+  px.fillStyle = '#70e000'; px.font = 'bold 16px sans-serif';
+  px.fillText('ASCENT', 34, 38);
+  px.fillStyle = '#ffdd00'; px.font = 'bold 14px sans-serif';
+  px.fillText('START 0M', 30, 54);
+});
+
+let bestMeters = parseInt(localStorage.getItem('aether_ascent_best') || '0', 10);
+let savedCheckpointMeters = parseInt(localStorage.getItem('aether_ascent_checkpoint') || '0', 10);
+
+document.getElementById('bestMeters').innerText = bestMeters;
+if (savedCheckpointMeters <= 0) {
+  document.getElementById('continueBtn').disabled = true;
+}
+
+// -------------------------------------------------------------------------
+// PLAYER & PHYSICS
+// -------------------------------------------------------------------------
+const player = {
+  x: 0,
+  y: -36,
+  w: 32,
+  h: 32,
+  vx: 0,
+  vy: 0,
+  speed: 0.55,
+  maxVx: 5.0,
+  jumpForce: -9.5,
+  gravity: 0.42,
+  grounded: false,
+  wasGrounded: false,
+  facing: 'right',
+  animTimer: 0,
+  currentFrame: 'idle',
+  lastCheckpointY: 0,
+
+  resetToCheckpoint() {
+    this.x = CANVAS_WIDTH / 2 - this.w / 2;
+    this.y = this.lastCheckpointY - this.h - 10;
+    this.vx = 0;
+    this.vy = 0;
+    this.grounded = true;
+    this.wasGrounded = true;
+  },
+
+  update(platforms) {
+    // FLY / NOCLIP CHEAT
+    if (cheatFly) {
+      const flySpeed = 12;
+      this.vx = 0;
+      this.vy = 0;
+      if (keys.left) this.x -= flySpeed;
+      if (keys.right) this.x += flySpeed;
+      if (keys.up || keys.jump) this.y -= flySpeed;
+      if (keys.down) this.y += flySpeed;
+      this.grounded = true;
+      return;
+    }
+
+    if (keys.left) {
+      this.vx -= this.speed;
+      this.facing = 'left';
+    } else if (keys.right) {
+      this.vx += this.speed;
+      this.facing = 'right';
+    } else {
+      this.vx *= 0.8;
+    }
+
+    this.vx = Math.max(-this.maxVx, Math.min(this.maxVx, this.vx));
+
+    if ((keys.jump || keys.up) && this.grounded) {
+      this.vy = this.jumpForce;
+      this.grounded = false;
+      playSFX('jump');
+    }
+
+    this.vy += this.gravity;
+    if (this.vy > 12) this.vy = 12;
+
+    // Horizontal Movement
+    this.x += this.vx;
+    if (this.x < 0) { this.x = 0; this.vx = 0; }
+    if (this.x + this.w > CANVAS_WIDTH) { this.x = CANVAS_WIDTH - this.w; this.vx = 0; }
+
+    for (let p of platforms) {
+      if (p.isSolid && !p.disabled) {
+        if (this.y + this.h > p.y && this.y < p.y + p.h) {
+          if (this.vx > 0 && this.x + this.w >= p.x && this.x < p.x) {
+            this.x = p.x - this.w;
+            this.vx = 0;
+          } else if (this.vx < 0 && this.x <= p.x + p.w && this.x + this.w > p.x + p.w) {
+            this.x = p.x + p.w;
+            this.vx = 0;
+          }
+        }
+      }
+    }
+
+    // Vertical Movement
+    const oldY = this.y;
+    this.y += this.vy;
+    this.wasGrounded = this.grounded;
+    this.grounded = false;
+
+    for (let p of platforms) {
+      if (p.disabled) continue;
+
+      const withinX = (this.x + this.w > p.x) && (this.x < p.x + p.w);
+
+      if (withinX && this.vy >= 0) {
+        const wasAbove = (oldY + this.h) <= p.y + 6;
+        const isNowBelow = (this.y + this.h) >= p.y;
+
+        if (wasAbove && isNowBelow) {
+          this.y = p.y - this.h;
+          this.vy = 0;
+          this.grounded = true;
+
+          if (!this.wasGrounded && p.type !== 'bouncy') {
+            playSFX('land');
+          }
+
+          if (p.type === 'bouncy') {
+            this.vy = this.jumpForce * 1.35;
+            this.grounded = false;
+            playSFX('bounce');
+          } else if (p.type === 'moving') {
+            this.x += p.vx;
+          } else if (p.type === 'crumble') {
+            p.touched = true;
+          }
+        }
+      }
+
+      if (p.isSolid && withinX && this.vy < 0) {
+        if (oldY >= p.y + p.h - 4 && this.y <= p.y + p.h) {
+          this.y = p.y + p.h;
+          this.vy = 0;
+        }
+      }
+    }
+
+    // Animation Controller
+    this.animTimer++;
+    if (!this.grounded) {
+      this.currentFrame = 'jump';
+    } else if (Math.abs(this.vx) > 0.5) {
+      this.currentFrame = (Math.floor(this.animTimer / 6) % 2 === 0) ? 'walk1' : 'walk2';
+    } else {
+      this.currentFrame = 'idle';
+    }
+
+    if (this.y > this.lastCheckpointY + RESPRAWN_FALL_LIMIT) {
+      this.resetToCheckpoint();
+    }
+  },
+
+  draw(ctx, camY) {
+    ctx.save();
+    const sy = this.y - camY;
+    if (cheatFly) ctx.globalAlpha = 0.6; // Visual indicator when fly mode is active
+
+    if (this.facing === 'left') {
+      ctx.translate(this.x + this.w, sy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(playerSprites[this.currentFrame], 0, 0, this.w, this.h);
+    } else {
+      ctx.drawImage(playerSprites[this.currentFrame], this.x, sy, this.w, this.h);
+    }
+    ctx.restore();
+  }
+};
+
+// -------------------------------------------------------------------------
+// PLATFORMS & RESPAWNING MECHANICS
+// -------------------------------------------------------------------------
+class Platform {
+  constructor(x, y, w, type = 'normal', isSolid = false, moveSpeed = 1.8) {
+    this.startX = x;
+    this.x = x;
+    this.y = y;
+    this.w = w;
+    this.h = isSolid ? 24 : 18;
+    this.type = type;
+    this.isSolid = isSolid;
+    this.vx = (type === 'moving') ? moveSpeed : 0;
+    this.moveRange = 75;
+    
+    this.crumbleTimer = 0;
+    this.respawnTimer = 0;
+    this.touched = false;
+    this.disabled = false;
+  }
+
+  update() {
+    if (this.type === 'moving') {
+      this.x += this.vx;
+      if (this.x > this.startX + this.moveRange || this.x < this.startX - this.moveRange ||
+          this.x <= 20 || this.x + this.w >= CANVAS_WIDTH - 20) {
+        this.vx *= -1;
+      }
+    }
+
+    if (this.touched && this.type === 'crumble' && !this.disabled) {
+      this.crumbleTimer++;
+      if (this.crumbleTimer > 20) {
+        this.disabled = true;
+        this.respawnTimer = 180;
+      }
+    }
+
+    if (this.disabled) {
+      this.respawnTimer--;
+      if (this.respawnTimer <= 0) {
+        this.disabled = false;
+        this.touched = false;
+        this.crumbleTimer = 0;
+      }
+    }
+  }
+
+  draw(ctx, camY) {
+    if (this.disabled) return;
+    const sy = this.y - camY;
+    if (sy < -40 || sy > CANVAS_HEIGHT + 40) return;
+
+    ctx.save();
+
+    if (this.isSolid) {
+      ctx.fillStyle = '#4f5b66';
+      ctx.fillRect(this.x, sy, this.w, this.h);
+      ctx.fillStyle = '#8ca0ba';
+      ctx.fillRect(this.x, sy, this.w, 3);
+      ctx.fillStyle = '#2c343b';
+      ctx.fillRect(this.x, sy + this.h - 3, this.w, 3);
+      ctx.fillStyle = '#3a444c';
+      for (let gx = this.x + 30; gx < this.x + this.w - 10; gx += 40) {
+        ctx.fillRect(gx, sy, 3, this.h);
+      }
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(this.x + 3, sy + 4, 3, 3);
+      ctx.fillRect(this.x + this.w - 6, sy + 4, 3, 3);
+      ctx.fillRect(this.x + 3, sy + this.h - 7, 3, 3);
+      ctx.fillRect(this.x + this.w - 6, sy + this.h - 7, 3, 3);
+    } else if (this.type === 'normal') {
+      ctx.fillStyle = '#38b000';
+      ctx.fillRect(this.x, sy, this.w, this.h);
+      ctx.fillStyle = '#70e000';
+      ctx.fillRect(this.x, sy, this.w, 4);
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(this.x, sy + 14, this.w, 4);
+    } else if (this.type === 'moving') {
+      ctx.fillStyle = '#ffdd00';
+      ctx.fillRect(this.x, sy, this.w, this.h);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(this.x, sy, this.w, 3);
+    } else if (this.type === 'bouncy') {
+      ctx.fillStyle = '#00b4d8';
+      ctx.fillRect(this.x, sy, this.w, this.h);
+      ctx.fillStyle = '#90e0ef';
+      ctx.fillRect(this.x, sy, this.w, 4);
+    } else if (this.type === 'crumble') {
+      ctx.fillStyle = this.touched ? '#e63946' : '#d3d3d3';
+      ctx.fillRect(this.x, sy, this.w, this.h);
+    }
+
+    ctx.restore();
+  }
+}
+
+// -------------------------------------------------------------------------
+// DYNAMIC HAND-CRAFTED ASCENT (0m to 5,000m)
+// -------------------------------------------------------------------------
+let platforms = [];
+let checkpoints = [];
+let highestGeneratedY = 0;
+
+function buildManual5kAscent() {
+  let currentY = 0;
+
+  // Ground Level (0m)
+  platforms.push(new Platform(0, 0, CANVAS_WIDTH, 'normal', false));
+  checkpoints.push({ meters: 0, y: 0 });
+
+  let nextCheckpointMeter = CHECKPOINT_INTERVAL;
+  let platformIndex = 0;
+
+  currentY = -55;
+
+  while (getYToMeters(currentY) <= MANUAL_STAGE_LIMIT) {
+    platformIndex++;
+    const currentMeters = getYToMeters(currentY);
+
+    if (currentMeters >= nextCheckpointMeter) {
+      const cpY = getMetersToY(nextCheckpointMeter);
+      platforms.push(new Platform(CANVAS_WIDTH / 2 - 120, cpY, 240, 'normal', false));
+      checkpoints.push({ meters: nextCheckpointMeter, y: cpY });
+      nextCheckpointMeter += CHECKPOINT_INTERVAL;
+      currentY = cpY - 55;
+      continue;
+    }
+
+    let pWidth = 120;
+    let gapY = 60;
+    let px = CANVAS_WIDTH / 2 - 60;
+    let pType = 'normal';
+    let isSolid = false;
+    let moveSpeed = 2.0;
+
+    // ZONE 1: 0m - 800m | Spiral Ascent
+    if (currentMeters < 800) {
+      pWidth = Math.max(90, 160 - Math.floor((currentMeters / 800) * 50));
+      gapY = 52 + (platformIndex % 3) * 6;
+      const spiralAngle = platformIndex * 0.35;
+      px = (CANVAS_WIDTH / 2 - pWidth / 2) + Math.sin(spiralAngle) * (CANVAS_WIDTH * 0.32);
+
+      if (platformIndex % 6 === 0) pType = 'moving';
+      if (platformIndex % 9 === 0) isSolid = true;
+    }
+    // ZONE 2: 800m - 2,000m | Spring Shaft & Crumble Gauntlet
+    else if (currentMeters < 2000) {
+      pWidth = Math.max(70, 110 - Math.floor(((currentMeters - 800) / 1200) * 30));
+      const patternStep = platformIndex % 8;
+
+      if (patternStep === 0) {
+        pType = 'bouncy';
+        pWidth = 90;
+        gapY = 50;
+        px = CANVAS_WIDTH * 0.2 + (platformIndex % 2) * (CANVAS_WIDTH * 0.5);
+      } else if (patternStep === 1 || patternStep === 2) {
+        gapY = 78;
+        pType = 'normal';
+        px = CANVAS_WIDTH / 2 - pWidth / 2 + Math.sin(platformIndex) * 120;
+      } else if (patternStep >= 3 && patternStep <= 5) {
+        gapY = 55;
+        pType = 'crumble';
+        px = 100 + (patternStep - 3) * ((CANVAS_WIDTH - 200) / 2);
+      } else {
+        gapY = 60;
+        isSolid = true;
+        px = CANVAS_WIDTH / 2 - pWidth / 2;
+      }
+    }
+    // ZONE 3: 2,000m - 3,500m | Moving Towers
+    else if (currentMeters < 3500) {
+      pWidth = 85;
+      gapY = 62 + (platformIndex % 2) * 10;
+      const wavePattern = platformIndex % 6;
+
+      if (wavePattern === 0 || wavePattern === 1) {
+        pType = 'moving';
+        moveSpeed = 3.2;
+        px = CANVAS_WIDTH * 0.2 + (wavePattern * 0.35 * CANVAS_WIDTH);
+      } else if (wavePattern === 2 || wavePattern === 3) {
+        pType = 'normal';
+        pWidth = 65;
+        px = (wavePattern === 2) ? 80 : CANVAS_WIDTH - 145;
+      } else {
+        isSolid = true;
+        pWidth = 100;
+        px = CANVAS_WIDTH / 2 - 50;
+      }
+    }
+    // ZONE 4: 3,500m - 5,000m | Floating Archipelago
+    else {
+      gapY = 65;
+      const islandCluster = platformIndex % 5;
+
+      if (islandCluster === 0) {
+        pType = 'bouncy';
+        pWidth = 80;
+        px = 120 + Math.random() * (CANVAS_WIDTH - 240);
+      } else if (islandCluster === 1 || islandCluster === 2) {
+        gapY = 48;
+        pType = (islandCluster === 1) ? 'normal' : 'crumble';
+        pWidth = 65;
+        const clusterCenterX = (platformIndex * 170) % (CANVAS_WIDTH - 300) + 150;
+        px = clusterCenterX + (islandCluster === 1 ? -45 : 45);
+      } else {
+        gapY = 75;
+        pType = 'moving';
+        moveSpeed = 2.8;
+        pWidth = 80;
+        px = CANVAS_WIDTH / 2 - 40;
+      }
+    }
+
+    px = Math.max(40, Math.min(CANVAS_WIDTH - pWidth - 40, px));
+
+    platforms.push(new Platform(px, currentY, pWidth, pType, isSolid, moveSpeed));
+    currentY -= gapY;
+  }
+
+  highestGeneratedY = currentY;
+}
+
+// -------------------------------------------------------------------------
+// PROCEDURAL ENGINE FOR ASCENT BEYOND 5,000M
+// -------------------------------------------------------------------------
+function isJumpPossible(p1, p2) {
+  const dy = Math.abs(p2.y - p1.y);
+  if (dy > MAX_JUMP_HEIGHT) return false;
+
+  const p1Center = p1.x + p1.w / 2;
+  const p2Center = p2.x + p2.w / 2;
+  const dx = Math.abs(p2Center - p1Center);
+
+  return dx <= MAX_JUMP_REACH;
+}
+
+function validateChunkSolvability(chunkPlatforms) {
+  for (let i = 0; i < chunkPlatforms.length - 1; i++) {
+    const pCurrent = chunkPlatforms[i];
+    let reachableNext = false;
+
+    for (let j = i + 1; j < chunkPlatforms.length; j++) {
+      const pNext = chunkPlatforms[j];
+      if (pNext.y >= pCurrent.y) continue;
+
+      if (isJumpPossible(pCurrent, pNext)) {
+        reachableNext = true;
+        break;
+      }
+    }
+
+    if (!reachableNext && i < chunkPlatforms.length - 2) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function generateChunkValidated(fromMeter, toMeter) {
+  let attempts = 0;
+  let candidatePlatforms = [];
+
+  while (attempts < 50) {
+    attempts++;
+    candidatePlatforms = [];
+
+    let currentY = getMetersToY(fromMeter);
+    const targetY = getMetersToY(toMeter);
+    let lastX = CANVAS_WIDTH / 2;
+
+    while (currentY > targetY) {
+      currentY -= (50 + Math.random() * 32);
+
+      const pWidth = Math.floor(48 + Math.random() * 55);
+      
+      let minX = Math.max(40, lastX - MAX_JUMP_REACH + 50);
+      let maxX = Math.min(CANVAS_WIDTH - pWidth - 40, lastX + MAX_JUMP_REACH - 50);
+      if (minX > maxX) { minX = 40; maxX = CANVAS_WIDTH - pWidth - 40; }
+
+      let px = minX + Math.random() * (maxX - minX);
+      lastX = px + pWidth / 2;
+
+      const isSolid = Math.random() < 0.35;
+      let pType = 'normal';
+      const rand = Math.random();
+
+      if (!isSolid) {
+        if (rand > 0.65) pType = 'moving';
+        else if (rand > 0.45) pType = 'crumble';
+        else if (rand > 0.30) pType = 'bouncy';
+      }
+
+      candidatePlatforms.push(new Platform(px, currentY, pWidth, pType, isSolid, 2.8));
+    }
+
+    candidatePlatforms.sort((a, b) => b.y - a.y);
+
+    if (validateChunkSolvability(candidatePlatforms)) {
+      return candidatePlatforms;
+    }
+  }
+
+  candidatePlatforms = [];
+  let currentY = getMetersToY(fromMeter);
+  let side = false;
+  while (currentY > getMetersToY(toMeter)) {
+    currentY -= 65;
+    const px = side ? 120 : CANVAS_WIDTH - 240;
+    candidatePlatforms.push(new Platform(px, currentY, 110, 'normal', false));
+    side = !side;
+  }
+  return candidatePlatforms;
+}
+
+function generateUpTo(targetMeter) {
+  let currentMeter = getYToMeters(highestGeneratedY);
+
+  while (currentMeter < targetMeter) {
+    const nextMeter = currentMeter + 100;
+    const chunk = generateChunkValidated(currentMeter, nextMeter);
+    
+    platforms.push(...chunk);
+    currentMeter = nextMeter;
+    highestGeneratedY = getMetersToY(currentMeter);
+
+    if (currentMeter % CHECKPOINT_INTERVAL === 0) {
+      const cpY = highestGeneratedY;
+      platforms.push(new Platform(CANVAS_WIDTH / 2 - 120, cpY, 240, 'normal', false));
+      checkpoints.push({ meters: currentMeter, y: cpY });
+    }
+  }
+}
+
+function initGameWorld() {
+  platforms = [];
+  checkpoints = [];
+  buildManual5kAscent();
+}
+
+// -------------------------------------------------------------------------
+// LOADING & GAME START
+// -------------------------------------------------------------------------
+function startLoadingProcess(isContinue) {
+  initAudioContext();
+  document.getElementById('titleScreen').style.display = 'none';
+  document.getElementById('loadingScreen').style.display = 'flex';
+
+  setTimeout(() => {
+    initGameWorld();
+
+    if (isContinue && savedCheckpointMeters > 0) {
+      player.lastCheckpointY = getMetersToY(savedCheckpointMeters);
+      if (savedCheckpointMeters > MANUAL_STAGE_LIMIT) {
+        generateUpTo(savedCheckpointMeters + 600);
+      }
+    } else {
+      player.lastCheckpointY = 0;
+    }
+
+    player.resetToCheckpoint();
+
+    document.getElementById('loadingScreen').style.display = 'none';
+    gameStarted = true;
+  }, 400);
+}
+
+// -------------------------------------------------------------------------
+// LOOP & RENDER
+// -------------------------------------------------------------------------
+let cameraY = 0;
+let lastFrameTime = performance.now();
+let fps = 60;
+
+function update() {
+  if (!gameStarted) return;
+
+  // FPS calculation
+  const now = performance.now();
+  fps = Math.round(1000 / (now - lastFrameTime || 16));
+  lastFrameTime = now;
+
+  const playerMeter = getYToMeters(player.y);
+
+  if (playerMeter + 400 > getYToMeters(highestGeneratedY)) {
+    generateUpTo(playerMeter + 600);
+  }
+
+  for (let p of platforms) p.update();
+
+  player.update(platforms);
+
+  for (let cp of checkpoints) {
+    if (player.y <= cp.y && player.lastCheckpointY > cp.y) {
+      player.lastCheckpointY = cp.y;
+      localStorage.setItem('aether_ascent_checkpoint', cp.meters);
+      playSFX('checkpoint');
+    }
+  }
+
+  if (playerMeter > bestMeters) {
+    bestMeters = playerMeter;
+    localStorage.setItem('aether_ascent_best', bestMeters);
+    document.getElementById('bestMeters').innerText = bestMeters;
+  }
+
+  const targetCamY = player.y - CANVAS_HEIGHT * 0.55;
+  const maxCamY = -CANVAS_HEIGHT + 18; 
+  cameraY += (Math.min(maxCamY, targetCamY) - cameraY) * 0.12;
+
+  updateMusic(playerMeter);
+
+  const activeCpMeters = getYToMeters(player.lastCheckpointY);
+  document.getElementById('altMeters').innerText = playerMeter;
+  document.getElementById('cpMeters').innerText = activeCpMeters;
+
+  // Update Debug Info Panel if visible
+  if (debugMode) {
+    document.getElementById('dbgFps').innerText = fps;
+    document.getElementById('dbgPos').innerText = `${Math.round(player.x)}, ${Math.round(player.y)}`;
+    document.getElementById('dbgVel').innerText = player.vy.toFixed(2);
+    document.getElementById('dbgPlatforms').innerText = platforms.length;
+    document.getElementById('dbgTrack').innerText = currentPlayingTrackName;
+  }
+}
+
+function render() {
+  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  const playerMeter = getYToMeters(player.y);
+
+  if (bgLoaded) {
+    const scaledBgHeight = CANVAS_WIDTH * (1821 / 846);
+    const altProgress = Math.min(1.0, Math.max(0, playerMeter / MAX_ALTITUDE_BACKGROUND));
+    
+    const bgMinY = CANVAS_HEIGHT - scaledBgHeight; 
+    const bgY = bgMinY * (1 - altProgress);
+
+    ctx.drawImage(bgImg, 0, bgY, CANVAS_WIDTH, scaledBgHeight);
+  } else {
+    ctx.fillStyle = '#70c5ce';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
+
+  // LAYER 1: SIGN
+  ctx.save();
+  const signWorldX = CANVAS_WIDTH / 2 - 200;
+  const signWorldY = -120;
+  const signScreenY = signWorldY - cameraY;
+
+  ctx.translate(signWorldX + 64, signScreenY + 64);
+  ctx.rotate(-10 * Math.PI / 180);
+
+  if (signLoaded) {
+    ctx.drawImage(signImg, -64, -64, 128, 128);
+  } else {
+    ctx.drawImage(fallbackSignSprite, -64, -64, 128, 128);
+  }
+  ctx.restore();
+
+  // LAYER 2: PLATFORMS
+  for (let p of platforms) p.draw(ctx, cameraY);
+
+  // LAYER 3: CHECKPOINT FLAGS & PLAYER
+  for (let cp of checkpoints) {
+    const sy = cp.y - cameraY;
+    if (sy > -50 && sy < CANVAS_HEIGHT + 50) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(CANVAS_WIDTH / 2 - 90, sy - 30, 4, 30);
+      ctx.fillStyle = '#ffdd00';
+      ctx.beginPath();
+      ctx.moveTo(CANVAS_WIDTH / 2 - 86, sy - 30);
+      ctx.lineTo(CANVAS_WIDTH / 2 - 56, sy - 20);
+      ctx.lineTo(CANVAS_WIDTH / 2 - 86, sy - 10);
+      ctx.fill();
+
+      ctx.fillStyle = '#0d131a';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`${cp.meters}m`, CANVAS_WIDTH / 2 - 125, sy - 10);
+    }
+  }
+
+  player.draw(ctx, cameraY);
+}
+
+function gameLoop() {
+  update();
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+</body>
+</html>

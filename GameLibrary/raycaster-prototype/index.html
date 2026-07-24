@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimized Raycaster</title>
+<style>
+  body { margin:0; background:#111; overflow:hidden; font-family: monospace; }
+  canvas { display:block; margin:0 auto; background:#111; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Resize canvas
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// --- Map (1 = wall, 2+ = objects)
+const map = [
+  [1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,2,0,0,0,0,1],
+  [1,0,0,1,0,0,0,1,0,1],
+  [1,0,0,0,0,0,3,0,0,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,0,1,0,0,4,0,0,0,1],
+  [1,0,0,0,0,0,0,1,0,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1,1,1]
+];
+
+const colors = ["#000","#FF5555","#55FF55","#5555FF","#FFFF55","#FFAA00"];
+
+// --- Player
+let posX = 3.5, posY = 3.5;
+let dirX = -1, dirY = 0;
+let planeX = 0, planeY = 0.66;
+
+const moveSpeed = 0.05, rotSpeed = 0.03;
+const keys = {};
+document.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+// --- Shade helper
+function shade(color, percent){
+  const f=parseInt(color.slice(1),16),
+        t=percent<1?0:255,
+        p=percent<1?percent:1-percent,
+        R=f>>16,G=f>>8&0x00FF,B=f&0x0000FF;
+  return "#" + (0x1000000 + (Math.round((t-R)*p)+R)*0x10000 +
+                        (Math.round((t-G)*p)+G)*0x100 +
+                        (Math.round((t-B)*p)+B)).toString(16).slice(1);
+}
+
+// --- Draw function
+function draw() {
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+
+  // Floor/Ceiling
+  ctx.fillStyle="#222"; ctx.fillRect(0,0,w,h/2);
+  ctx.fillStyle="#444"; ctx.fillRect(0,h/2,w,h/2);
+
+  const rayStep = 2; // render every 2 px for performance
+  for(let x=0;x<w;x+=rayStep){
+    const cameraX = 2*x/w-1;
+    const rayDirX = dirX + planeX*cameraX;
+    const rayDirY = dirY + planeY*cameraX;
+
+    let mapX = Math.floor(posX);
+    let mapY = Math.floor(posY);
+
+    let sideDistX, sideDistY;
+    const deltaDistX = Math.abs(1/rayDirX);
+    const deltaDistY = Math.abs(1/rayDirY);
+    let stepX, stepY;
+    let hit=0, side;
+
+    if(rayDirX<0){ stepX=-1; sideDistX=(posX-mapX)*deltaDistX; } 
+    else{ stepX=1; sideDistX=(mapX+1-posX)*deltaDistX; }
+    if(rayDirY<0){ stepY=-1; sideDistY=(posY-mapY)*deltaDistY; }
+    else{ stepY=1; sideDistY=(mapY+1-posY)*deltaDistY; }
+
+    while(hit===0){
+      if(sideDistX<sideDistY){ sideDistX+=deltaDistX; mapX+=stepX; side=0; }
+      else{ sideDistY+=deltaDistY; mapY+=stepY; side=1; }
+      if(map[mapY][mapX]>0) hit=1;
+    }
+
+    let perpWallDist = side===0 ? (mapX-posX+(1-stepX)/2)/rayDirX :
+                                   (mapY-posY+(1-stepY)/2)/rayDirY;
+    if(perpWallDist<0.01) perpWallDist=0.01;
+
+    const lineHeight = Math.floor(h/perpWallDist);
+    const drawStart = Math.max(-lineHeight/2+h/2,0);
+    const drawEnd = Math.min(lineHeight/2+h/2,h-1);
+
+    let wallColor = colors[map[mapY][mapX]%colors.length];
+    if(side===1) wallColor = shade(wallColor,0.6);
+
+    ctx.fillStyle = wallColor;
+    ctx.fillRect(x, drawStart, rayStep, drawEnd-drawStart);
+  }
+
+  // Mini-map
+  const scale = 20;
+  for(let y=0;y<map.length;y++){
+    for(let x=0;x<map[y].length;x++){
+      ctx.fillStyle=map[y][x] ? "#888":"#111";
+      ctx.fillRect(x*scale,y*scale,scale,scale);
+    }
+  }
+  ctx.fillStyle="#0f0";
+  ctx.fillRect(posX*scale-5,posY*scale-5,10,10);
+  ctx.strokeStyle="#0f0";
+  ctx.beginPath();
+  ctx.moveTo(posX*scale,posY*scale);
+  ctx.lineTo((posX+dirX)*scale,(posY+dirY)*scale);
+  ctx.stroke();
+}
+
+// --- Game loop
+function gameLoop(){
+  let moveX=0, moveY=0;
+  if(keys["w"]){ moveX+=dirX; moveY+=dirY; }
+  if(keys["s"]){ moveX-=dirX; moveY-=dirY; }
+  if(keys["a"]){ moveX-=dirY; moveY+=dirX; }
+  if(keys["d"]){ moveX+=dirY; moveY-=dirX; }
+
+  const len = Math.hypot(moveX,moveY);
+  if(len>0){ moveX/=len; moveY/=len; }
+
+  if(map[Math.floor(posY)][Math.floor(posX+moveX*moveSpeed)]===0) posX+=moveX*moveSpeed;
+  if(map[Math.floor(posY+moveY*moveSpeed)][Math.floor(posX)]===0) posY+=moveY*moveSpeed;
+
+  if(keys["arrowright"]){ const oldDirX=dirX; dirX=dirX*Math.cos(-rotSpeed)-dirY*Math.sin(-rotSpeed);
+    dirY=oldDirX*Math.sin(-rotSpeed)+dirY*Math.cos(-rotSpeed);
+    const oldPlaneX=planeX; planeX=planeX*Math.cos(-rotSpeed)-planeY*Math.sin(-rotSpeed);
+    planeY=oldPlaneX*Math.sin(-rotSpeed)+planeY*Math.cos(-rotSpeed);}
+  if(keys["arrowleft"]){ const oldDirX=dirX; dirX=dirX*Math.cos(rotSpeed)-dirY*Math.sin(rotSpeed);
+    dirY=oldDirX*Math.sin(rotSpeed)+dirY*Math.cos(rotSpeed);
+    const oldPlaneX=planeX; planeX=planeX*Math.cos(rotSpeed)-planeY*Math.sin(rotSpeed);
+    planeY=oldPlaneX*Math.sin(rotSpeed)+planeY*Math.cos(rotSpeed);}
+
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>

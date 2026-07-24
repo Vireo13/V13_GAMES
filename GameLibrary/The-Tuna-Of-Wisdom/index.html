@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Tuna of Wisdom</title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #0a1a1a, #001111);
+    display: flex;
+    flex-direction: column;
+    font-family: "Comic Sans MS", sans-serif;
+    color: lime;
+  }
+
+  /* Tuna container: top half of screen */
+  #tunaContainer {
+    flex: 3.5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #tuna {
+    width: 600px; /* Big Tuna */
+    transform: scaleX(-1) rotate(0deg);
+    transition: transform 0.1s ease;
+    z-index: 10;
+  }
+
+  /* Controls container: bottom half of screen */
+  #controls {
+    flex: 2.5;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 50px;
+  }
+
+  #wisdomButton {
+    padding: 25px 50px;
+    font-size: 24px;
+    background: lime;
+    color: black;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 0 15px lime;
+    transition: all 0.1s ease;
+  }
+
+  #wisdomButton:hover {
+    transform: scale(1.1);
+  }
+
+  #answerContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center; /* vertically center text */
+    width: 100%;
+    min-height: 60px;
+  }
+
+  #answer {
+    width: 600px;
+    text-align: center;
+    font-size: 22px;
+    background: rgba(0,0,0,0.6);
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 0 15px lime;
+    display: flex;
+    justify-content: center;
+    align-items: center; /* vertical centering inside answer box */
+    min-height: 60px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Top half: Tuna of Wisdom -->
+<div id="tunaContainer">
+  <img id="tuna" src="assets/tuna.jpg" alt="Tuna of Wisdom">
+</div>
+
+<!-- Bottom half: Wisdom controls and answer -->
+<div id="controls">
+  <button id="wisdomButton">Request Wisdom</button>
+  <div id="answerContainer">
+    <div id="answer"></div>
+  </div>
+</div>
+
+<!-- Background music -->
+<audio id="bgMusic" src="assets/solitude-dark-ambient-music-354468.mp3" loop autoplay></audio>
+
+<script src="wisdomList.js"></script>
+
+<script>
+const wisdomButton = document.getElementById("wisdomButton");
+const answerDiv = document.getElementById("answer");
+const tuna = document.getElementById("tuna");
+
+// Wisdom voice audio
+const wisdomVoice = new Audio();
+
+// Shuffle wisdom
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+shuffle(wisdomList);
+
+function requestWisdom() {
+  // Block if wisdom audio is playing
+  if (!wisdomVoice.paused) return;
+
+  let wisdomText;
+  if (wisdomList.length === 0) {
+    wisdomText = "The Tuna of Wisdom has no more wisdom worth sharing… reflect wisely, human.";
+  } else {
+    wisdomText = wisdomList.shift();
+  }
+
+  answerDiv.textContent = wisdomText;
+
+  // Play random Elderbug voice 01–05
+  const randomIndex = Math.floor(Math.random() * 5) + 1;
+  wisdomVoice.src = `assets/Elderbug 0${randomIndex}.mp3`;
+  wisdomVoice.currentTime = 0;
+  wisdomVoice.play();
+
+  // Tuna wiggle animation
+  const rotations = [15, -15, 10, -10, 5, -5, 0];
+  let i = 0;
+  const wiggle = setInterval(() => {
+    if (i >= rotations.length) {
+      clearInterval(wiggle);
+      tuna.style.transform = "scaleX(-1) rotate(0deg)";
+      return;
+    }
+    tuna.style.transform = `scaleX(-1) rotate(${rotations[i]}deg)`;
+    i++;
+  }, 60);
+}
+
+wisdomButton.addEventListener("click", requestWisdom);
+</script>
+
+</body>
+</html>

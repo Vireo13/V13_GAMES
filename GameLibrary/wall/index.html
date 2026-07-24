@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wall — Ultimate Chaos Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-wall: #4a2e1a;
+  --win-bg: #c0c0c0;
+  --win-border-light: #ffffff;
+  --win-border-dark: #808080;
+  --win-border-darkest: #000000;
+  --win-blue: #000080;
+  --text: #000000;
+  --danger: #cc0000;
+  --success: #008000;
+  --accent: #ff00ff;
+  --accent2: #00ffff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Courier Prime', monospace;
+  /* Retro brick pattern background */
+  background-color: var(--bg-wall);
+  background-image: 
+    linear-gradient(335deg, rgba(0,0,0,0.3) 0px, transparent 10px),
+    repeating-linear-gradient(0deg, #5c351e, #5c351e 28px, #3a2010 28px, #3a2010 32px),
+    repeating-linear-gradient(90deg, transparent, transparent 58px, #3a2010 58px, #3a2010 62px);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+}
+
+/* Responsive Window Container */
+#wrap {
+  width: 100%;
+  max-width: 800px;
+  display: flex;
+  flex-direction: column;
+  background: var(--win-bg);
+  border: 3px solid;
+  border-color: var(--win-border-light) var(--win-border-darkest) var(--win-border-darkest) var(--win-border-light);
+  box-shadow: 4px 4px 0px #000000;
+  padding: 4px;
+}
+
+/* Window Title Bar */
+.window-header {
+  background: linear-gradient(90deg, var(--win-blue), #1084d0);
+  padding: 4px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+}
+
+h1 {
+  font-family: 'VT323', monospace;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  color: #ffffff;
+  letter-spacing: 2px;
+  margin: 0;
+  line-height: 1;
+}
+
+.window-controls {
+  display: flex;
+  gap: 3px;
+}
+
+.win-btn-icon {
+  width: 18px;
+  height: 16px;
+  background: var(--win-bg);
+  border: 1px solid;
+  border-color: var(--win-border-light) var(--win-border-darkest) var(--win-border-darkest) var(--win-border-light);
+  font-size: 10px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.subtitle {
+  font-size: clamp(0.7rem, 2vw, 0.8rem);
+  color: #000;
+  text-align: center;
+  margin: 6px 0;
+  font-weight: bold;
+  background: #ffffc0;
+  border: 1px dashed #808000;
+  padding: 4px;
+}
+
+/* Inset Borders for CRT/Windows effect */
+.win-inset {
+  border: 2px solid;
+  border-color: var(--win-border-dark) var(--win-border-light) var(--win-border-light) var(--win-border-dark);
+  background: #ffffff;
+}
+
+/* HUD - Fully Responsive Flex Layout */
+#hud {
+  background: var(--win-bg);
+  border: 2px solid;
+  border-color: var(--win-border-dark) var(--win-border-light) var(--win-border-light) var(--win-border-dark);
+  padding: 6px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.hud-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hud-item { 
+  display: flex; 
+  gap: 4px; 
+  align-items: center; 
+  background: #000000;
+  padding: 2px 8px;
+  border: 1px solid var(--win-border-dark);
+  font-family: 'VT323', monospace;
+  font-size: clamp(1rem, 3vw, 1.2rem);
+}
+.hud-label { color: #cccccc; font-size: 0.85rem; }
+.hud-val { color: #00ff00; font-weight: 700; font-family: 'VT323', monospace; }
+.coin { color: #ffff00; }
+.rep-good { color: #00ff00; }
+.rep-bad { color: #ff3333; }
+
+/* Dynamic Layout Area */
+#mainContent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Chatbox - Scales with viewport height */
+#chatbox {
+  background: #fff8f0; /* Light parchment style page feed */
+  padding: 10px;
+  height: clamp(180px, 35vh, 320px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scroll-behavior: smooth;
+  color: #000000;
+}
+
+#chatbox::-webkit-scrollbar { width: 14px; }
+#chatbox::-webkit-scrollbar-track { background: var(--win-bg); }
+#chatbox::-webkit-scrollbar-thumb { 
+  background: var(--win-bg); 
+  border: 2px solid;
+  border-color: var(--win-border-light) var(--win-border-darkest) var(--win-border-darkest) var(--win-border-light);
+}
+
+.line { font-size: clamp(0.8rem, 2.2vw, 0.9rem); line-height: 1.4; font-family: 'Courier Prime', monospace; word-break: break-word; }
+.line-user { color: #0000cc; font-weight: bold; }
+.line-wall { color: #7a3b1e; font-weight: bold; background: #ffe8d6; padding: 2px 4px; border-left: 3px solid #7a3b1e; }
+.line-muted { color: #555555; }
+.line-danger { color: #cc0000; font-weight: bold; }
+.line-success { color: #008000; font-weight: bold; }
+.line-system { color: #800080; }
+
+/* Input Control Panel */
+#inputArea {
+  display: flex;
+  gap: 6px;
+  background: var(--win-bg);
+  padding: 2px;
+}
+
+input[type=text] {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 2px solid;
+  border-color: var(--win-border-dark) var(--win-border-light) var(--win-border-light) var(--win-border-dark);
+  background: #ffffff;
+  color: #000000;
+  font-family: 'Courier Prime', monospace;
+  font-size: clamp(0.8rem, 2vw, 0.9rem);
+  outline: none;
+}
+
+input[type=text]:focus { background: #ffffd0; }
+
+/* Buttons */
+.btn {
+  background: var(--win-bg);
+  border: 2px solid;
+  border-color: var(--win-border-light) var(--win-border-darkest) var(--win-border-darkest) var(--win-border-light);
+  color: var(--text);
+  padding: 6px 10px;
+  cursor: pointer;
+  font-family: 'Courier Prime', monospace;
+  font-size: clamp(0.75rem, 2vw, 0.85rem);
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
+}
+.btn:hover { background: #d4d4d4; }
+.btn:active { 
+  border-color: var(--win-border-darkest) var(--win-border-light) var(--win-border-light) var(--win-border-darkest);
+  padding: 7px 9px 5px 11px;
+}
+.btn-accent { background: #000080; color: #ffffff; }
+.btn-accent:hover { background: #0000a0; }
+.btn-danger { background: #800000; color: #ffffff; }
+.btn-danger:hover { background: #a00000; }
+.btn-success { background: #008000; color: #ffffff; }
+.btn-success:hover { background: #00a000; }
+.btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+
+.hint { 
+  font-size: clamp(0.65rem, 1.8vw, 0.75rem); 
+  color: #333333; 
+  padding: 4px; 
+  background: var(--win-bg); 
+  text-align: center; 
+  font-weight: bold;
+}
+
+/* Overlay Window */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 99;
+  padding: 12px;
+}
+
+#overlayContent {
+  background: var(--win-bg);
+  border: 3px solid;
+  border-color: var(--win-border-light) var(--win-border-darkest) var(--win-border-darkest) var(--win-border-light);
+  box-shadow: 6px 6px 0px #000000;
+  padding: 6px;
+  max-width: 650px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  color: var(--text);
+}
+
+.overlay-header {
+  background: linear-gradient(90deg, var(--win-blue), #1084d0);
+  padding: 4px 8px;
+  color: #ffffff;
+  font-weight: bold;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#overlayContent h2 {
+  font-family: 'VT323', monospace;
+  font-size: 1.6rem;
+  color: #ffffff;
+  margin: 0;
+}
+
+.btn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.result-box {
+  background: #ffffff;
+  border: 2px solid;
+  border-color: var(--win-border-dark) var(--win-border-light) var(--win-border-light) var(--win-border-dark);
+  padding: 8px;
+  min-height: 40px;
+  font-size: 0.85rem;
+  color: var(--text);
+  margin-top: 8px;
+}
+
+/* Prison map */
+.prison-map {
+  background: #000000;
+  border: 2px solid var(--win-border-dark);
+  padding: 8px;
+  font-family: 'VT323', monospace;
+  font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+  color: #00ff00;
+  white-space: pre;
+  line-height: 1.2;
+  margin: 8px 0;
+  overflow-x: auto;
+}
+
+/* Shop Grid */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.shop-item {
+  background: var(--win-bg);
+  border: 2px solid;
+  border-color: var(--win-border-light) var(--win-border-darkest) var(--win-border-darkest) var(--win-border-light);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shop-item .item-name { font-weight: 700; color: #000080; font-size: 0.85rem; }
+.shop-item .item-desc { font-size: 0.75rem; color: #333; flex: 1; }
+.shop-item .item-price { color: #800000; font-size: 0.8rem; font-weight: 700; }
+
+/* Death screen (BSOD Style) */
+#deathCover {
+  position: fixed;
+  inset: 0;
+  background: #000080;
+  color: #ffffff;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  font-family: 'Courier Prime', monospace;
+  text-align: center;
+  padding: 20px;
+  gap: 16px;
+}
+
+#deathCover h2 { 
+  font-size: clamp(1.8rem, 5vw, 2.5rem); 
+  background: #ffffff;
+  color: #000080;
+  padding: 2px 10px;
+}
+#deathCover p { font-size: clamp(0.9rem, 2.5vw, 1.1rem); color: #ffffff; }
+
+/* Status tags */
+#statusBar {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.status-tag {
+  background: #ffffff;
+  border: 1px solid var(--win-border-dark);
+  padding: 1px 4px;
+  color: #000;
+  font-size: 0.7rem;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <div class="window-header">
+    <h1>WALL.EXE — Home Page</h1>
+    <div class="window-controls">
+      <div class="win-btn-icon">_</div>
+      <div class="win-btn-icon">□</div>
+      <div class="win-btn-icon">X</div>
+    </div>
+  </div>
+
+  <p class="subtitle">Welcome to WALL — The Ultimate Chaos Simulator v13.0</p>
+
+  <div id="hud">
+    <div class="hud-group">
+      <div class="hud-item">
+        <span class="hud-label">COINS:</span>
+        <span class="hud-val coin" id="coinsEl">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">DEATHS:</span>
+        <span class="hud-val" id="deathsEl">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">ROCKS:</span>
+        <span class="hud-val" id="rocksEl">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">REP:</span>
+        <span class="hud-val" id="repEl">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">MSGS:</span>
+        <span class="hud-val" id="msgsEl">0</span>
+      </div>
+    </div>
+    <div id="statusBar"></div>
+  </div>
+
+  <div id="mainContent">
+    <div id="chatbox" class="win-inset"></div>
+
+    <div id="inputArea">
+      <input id="msgInput" type="text" placeholder="Speak to the wall..." autocomplete="off" maxlength="200">
+      <button class="btn btn-accent" id="sendBtn">SEND</button>
+      <button class="btn" id="leaveBtn">ACTIONS</button>
+    </div>
+  </div>
+
+  <div class="hint">SYS WARNING: Insulting the wall can cause legal or emotional consequences.</div>
+</div>
+
+<div id="overlay"><div id="overlayContent"></div></div>
+
+<div id="deathCover">
+  <h2>*** FATAL EXCEPTION ***</h2>
+  <p id="deathReason">A fatal exception 0E has occurred in module WALL.EXE</p>
+  <p>Press RESPAWN to restart the application.</p>
+  <button class="btn" onclick="respawn()" style="font-size:1.1rem; padding:6px 20px; margin-top:10px;">RESPAWN</button>
+  <p style="font-size:0.8rem; color: #aaaaaa; margin-top:8px;">* Coins lost. Pride lost. Rocks still inside you.</p>
+</div>
+
+<script>
+// ===================== STATE =====================
+const STORAGE = 'v13_wall_v2';
+let S = JSON.parse(localStorage.getItem(STORAGE) || '{}');
+
+function initState() {
+  if (!S.coins)        S.coins = 0;
+  if (!S.deaths)       S.deaths = 0;
+  if (!S.rocks)        S.rocks = 0;
+  if (!S.rep)          S.rep = 0;
+  if (!S.msgs)         S.msgs = 0;
+  if (!S.inventory)    S.inventory = {};
+  if (!S.tags)         S.tags = [];
+  if (!S.prisonRelease) S.prisonRelease = 0;
+  if (!S.gangMember)   S.gangMember = false;
+  if (!S.lawyerHired)  S.lawyerHired = false;
+  if (!S.wallMood)     S.wallMood = 'neutral';
+  if (!S.courtWins)    S.courtWins = 0;
+  if (!S.courtLosses)  S.courtLosses = 0;
+}
+
+initState();
+
+let aggravated = 0;
+let dead = false;
+let inPrison = false;
+
+function save() { localStorage.setItem(STORAGE, JSON.stringify(S)); }
+
+// ===================== UI HELPERS =====================
+const chat      = document.getElementById('chatbox');
+const coinsEl   = document.getElementById('coinsEl');
+const deathsEl  = document.getElementById('deathsEl');
+const rocksEl   = document.getElementById('rocksEl');
+const repEl     = document.getElementById('repEl');
+const msgsEl    = document.getElementById('msgsEl');
+const statusBar = document.getElementById('statusBar');
+const overlay   = document.getElementById('overlay');
+const oc        = document.getElementById('overlayContent');
+const deathCover= document.getElementById('deathCover');
+const msgInput  = document.getElementById('msgInput');
+
+function addLine(text, type = 'muted') {
+  const d = document.createElement('div');
+  d.className = `line line-${type}`;
+  d.textContent = text;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function refreshHUD() {
+  coinsEl.textContent  = S.coins;
+  deathsEl.textContent = S.deaths;
+  rocksEl.textContent  = S.rocks;
+  msgsEl.textContent   = S.msgs;
+  const rep = S.rep;
+  repEl.textContent = (rep >= 0 ? '+' : '') + rep;
+  repEl.className = 'hud-val ' + (rep >= 5 ? 'rep-good' : rep <= -5 ? 'rep-bad' : '');
+  
+  statusBar.innerHTML = '';
+  if (S.gangMember) addTag('GANG');
+  if (S.lawyerHired) addTag('LAWYER');
+  if (inPrison) addTag('🔒 PRISON');
+  if (S.wallMood === 'angry') addTag('⚠️ ANGRY');
+  if (S.wallMood === 'furious') addTag('🔥 FURIOUS');
+  if (S.wallMood === 'pleased') addTag('😊 PLEASED');
+  if (S.inventory['hardhat']) addTag('🪖 HARDHAT');
+  if (S.inventory['bribe_stash']) addTag('💰 BRIBE');
+}
+
+function addTag(label) {
+  const t = document.createElement('span');
+  t.className = 'status-tag';
+  t.textContent = label;
+  statusBar.appendChild(t);
+}
+
+function showOverlay(html) {
+  oc.innerHTML = html;
+  overlay.style.display = 'flex';
+}
+
+function closeOverlay() {
+  overlay.style.display = 'none';
+  oc.innerHTML = '';
+}
+
+function setResult(id, text, type = '') {
+  const el = document.getElementById(id);
+  if (el) {
+    el.textContent = text;
+    el.style.color = type === 'danger' ? 'var(--danger)' : type === 'success' ? 'var(--success)' : 'var(--text)';
+  }
+}
+
+// ===================== DEATH / RESPAWN =====================
+function die(reason = 'skill issue') {
+  dead = true;
+  S.deaths++;
+  const lost = Math.floor(S.coins * 0.5);
+  S.coins -= lost;
+  S.rep -= 2;
+  save();
+  refreshHUD();
+  document.getElementById('deathReason').textContent = 'ERROR: ' + reason + (lost > 0 ? ` (lost ${lost} coins)` : '');
+  deathCover.style.display = 'flex';
+  closeOverlay();
+  addLine(`☠ You died: ${reason}`, 'danger');
+}
+
+function respawn() {
+  dead = false;
+  deathCover.style.display = 'none';
+  addLine('System restored. The wall remains unchanged.', 'muted');
+  addLine('You still taste limestone in your mouth.', 'muted');
+  refreshHUD();
+}
+
+// ===================== PRISON =====================
+function isPrisonActive() {
+  return S.prisonRelease && Date.now() < S.prisonRelease;
+}
+
+function getRemainingPrisonMins() {
+  return Math.ceil((S.prisonRelease - Date.now()) / 1000 / 60);
+}
+
+function startPrison(durationMs) {
+  inPrison = true;
+  S.prisonRelease = Date.now() + durationMs;
+  save();
+  refreshHUD();
+  openPrisonOverlay();
+}
+
+function openPrisonOverlay() {
+  const remaining = isPrisonActive() ? `${getRemainingPrisonMins()} min remaining` : 'Time served';
+  showOverlay(`
+    <div class="overlay-header">
+      <h2>🔒 PRISON_CELL.EXE</h2>
+    </div>
+    <p style="color:var(--muted); margin-bottom:10px; font-size:0.8rem">${remaining}</p>
+    <div class="prison-map">╔══════════════════════════╗
+║ CELL A │  YARD  │  CAFE  ║
+║ [😐][😐]│[🌳][🌳]│[🍽][🍽]║
+║ [YOU!] │[😤][😤]│[🪨][🪨]║
+╚══════════════════════════╝</div>
+    <div class="btn-grid">
+      <button class="btn" onclick="prisonAction('wander')">Wander Aimlessly</button>
+      <button class="btn btn-danger" onclick="prisonAction('escape')">Attempt Escape</button>
+      <button class="btn" onclick="prisonAction('gang')">Join Gang</button>
+      <button class="btn btn-danger" onclick="prisonAction('fight')">Fight Big Guy</button>
+      <button class="btn" onclick="prisonAction('rock')">Eat Prison Rock</button>
+      <button class="btn" onclick="prisonAction('bribe')">Bribe Guard</button>
+      <button class="btn" onclick="prisonAction('lawyer')">Call Lawyer</button>
+      <button class="btn" onclick="prisonAction('toilet')">Make Toilet Wine</button>
+      <button class="btn" onclick="prisonAction('library')">Go to Library</button>
+      <button class="btn" onclick="prisonAction('snitch')">Snitch on Someone</button>
+    </div>
+    <div class="result-box" id="prisonRes">Choose your prison activity wisely.</div>
+    <div style="margin-top:10px; display:flex; gap:8px;">
+      <button class="btn btn-sm btn-success" onclick="serveTime()">Serve Full Time</button>
+      <button class="btn btn-sm" onclick="closeOverlay()">Back to Wall</button>
+    </div>
+  `);
+}
+
+function serveTime() {
+  S.prisonRelease = 0;
+  inPrison = false;
+  save();
+  refreshHUD();
+  closeOverlay();
+  addLine('You served your time. The guards wave goodbye sarcastically.', 'muted');
+  addLine('The wall is still there. It was always there.', 'muted');
+}
+
+function prisonAction(act) {
+  const res = document.getElementById('prisonRes');
+  switch(act) {
+    case 'wander':
+      const found = Math.random() < 0.3 ? Math.floor(Math.random()*3)+1 : 0;
+      if (found) { S.coins += found; save(); refreshHUD(); setResult('prisonRes', `Wandered into the right cell. Found ${found} coins under a mattress.`, 'success'); }
+      else setResult('prisonRes', 'Wandered around. A guard slipped on soap. Nothing changed.', '');
+      break;
+    case 'escape':
+      if (Math.random() < 0.04) {
+        S.prisonRelease = 0; inPrison = false; save(); refreshHUD();
+        closeOverlay();
+        addLine('YOU ESCAPED! The wall greets you like nothing happened.', 'success');
+      } else if (Math.random() < 0.2) {
+        die('caught escaping, guard sat on you');
+      } else {
+        setResult('prisonRes', 'Escape failed. Guard confiscated your spoon. Added 10 more minutes.', 'danger');
+        S.prisonRelease += 10 * 60 * 1000; save();
+      }
+      break;
+    case 'gang':
+      S.gangMember = true; save(); refreshHUD();
+      setResult('prisonRes', "You're now in the Brick Busters. Your prison nickname is 'Mortar'."); 
+      break;
+    case 'fight':
+      if (S.inventory['hardhat'] && Math.random() < 0.5) {
+        setResult('prisonRes', 'Hardhat absorbs the blow. Big Guy nods respectfully.', 'success');
+        S.rep += 1; save();
+      } else if (Math.random() < 0.6) {
+        die('Big Guy sat on your head');
+      } else {
+        setResult('prisonRes', 'Somehow you won??? Big Guy cries. You gain legendary status.', 'success');
+        S.rep += 5; S.coins += 10; save(); refreshHUD();
+      }
+      break;
+    case 'rock':
+      S.rocks++; save(); refreshHUD();
+      setResult('prisonRes', `Ate prison rock #${S.rocks}. Tastes like regret and limestone.`);
+      if (S.rocks >= 8) die('ate too many rocks (8 is the limit apparently)');
+      break;
+    case 'bribe':
+      if (S.inventory['bribe_stash'] && S.coins >= 5) {
+        S.coins -= 5; S.prisonRelease -= 20 * 60 * 1000; save(); refreshHUD();
+        setResult('prisonRes', 'Guard pockets coins. Sentence reduced by 20 minutes.', 'success');
+      } else if (S.coins >= 10) {
+        S.coins -= 10; S.prisonRelease -= 30 * 60 * 1000; save(); refreshHUD();
+        setResult('prisonRes', 'Bribed guard with 10 coins. Sentence reduced by 30 minutes.', 'success');
+      } else {
+        setResult('prisonRes', "Guard laughs. 'You don't even have 10 coins. Pathetic.'", 'danger');
+      }
+      break;
+    case 'lawyer':
+      if (S.lawyerHired) {
+        S.prisonRelease = 0; inPrison = false; save(); refreshHUD();
+        closeOverlay();
+        addLine('Your lawyer argues you were provoked by a wall. Case dismissed.', 'success');
+      } else {
+        setResult('prisonRes', "No lawyer on retainer. Buy one from the shop.", 'danger');
+      }
+      break;
+    case 'toilet':
+      if (Math.random() < 0.5) {
+        S.coins += 3; save(); refreshHUD();
+        setResult('prisonRes', 'Toilet wine complete. Sold it for 3 coins. Do not ask questions.', 'success');
+      } else {
+        setResult('prisonRes', 'Toilet wine exploded. You are covered in toilet wine. Sad.', 'danger');
+      }
+      break;
+    case 'library':
+      S.rep += 1; save(); refreshHUD();
+      setResult('prisonRes', 'Read a book about walls. Ironically. Rep +1.', 'success');
+      break;
+    case 'snitch':
+      if (Math.random() < 0.5) {
+        S.prisonRelease -= 15 * 60 * 1000; save();
+        setResult('prisonRes', 'Guards believe you. Sentence reduced by 15 mins. Gang is not happy.', 'success');
+        if (S.gangMember) { S.gangMember = false; save(); refreshHUD(); setResult('prisonRes', 'Gang kicked you out. Worth it? Probably not.', 'danger'); }
+      } else {
+        setResult('prisonRes', 'Nobody believes you. The guy you snitched on knows. Sleep with one eye open.', 'danger');
+      }
+      break;
+  }
+}
+
+// ===================== WALL CHAT =====================
+const wallResponses = {
+  insult: [
+    "...",
+    "The wall vibrates slightly.",
+    "A brick loosens ominously.",
+    "The wall has heard worse. From better people.",
+    "The wall files a mental note.",
+    "The wall's rep counter goes up by 1.",
+  ],
+  compliment: [
+    "The wall seems... warmer?",
+    "A brick shifts, almost like a blush.",
+    "The wall is unmoved. But inside, it's touched.",
+    "The wall appreciates this. It will not show it.",
+  ],
+  question: [
+    "The wall does not answer.",
+    "Silence.",
+    "The wall stares back. Walls don't talk.",
+    "You hear your own echo.",
+    "A spider crawls out. That's your answer.",
+  ],
+  random: [
+    "The wall exists.",
+    "...",
+    "The wall has seen things.",
+    "You feel watched.",
+    "The mortar crumbles slightly.",
+    "A distant wind passes through the cracks.",
+    "The wall remembers every word.",
+    "Nothing happens. Something feels different.",
+  ]
+};
+
+function wallRespond(msg) {
+  const lower = msg.toLowerCase();
+  let pool;
+  if (/stupid|idiot|dumb|ugly|hate|bad|terrible|awful|boring|suck|trash|garbage|worst/i.test(lower)) {
+    pool = wallResponses.insult;
+    aggravated++;
+    S.rep -= 1;
+    if (aggravated > 3) maybeWallAttack();
+  } else if (/nice|good|great|love|beautiful|amazing|cool|awesome|pretty/i.test(lower)) {
+    pool = wallResponses.compliment;
+    S.rep += 1;
+    aggravated = Math.max(0, aggravated - 1);
+    if (S.wallMood === 'angry') S.wallMood = 'neutral';
+  } else if (/\?/.test(msg)) {
+    pool = wallResponses.question;
+  } else {
+    pool = wallResponses.random;
+  }
+
+  if (Math.random() < 0.45) {
+    const response = pool[Math.floor(Math.random() * pool.length)];
+    setTimeout(() => addLine(`[WALL] ${response}`, 'wall'), 400 + Math.random() * 600);
+  }
+  save();
+}
+
+function maybeWallAttack() {
+  const furious = S.wallMood === 'furious';
+  const chance = furious ? 0.6 : 0.25;
+  if (Math.random() < chance) {
+    const lost = Math.min(S.coins, 1 + Math.floor(Math.random() * (furious ? 15 : 8)));
+    S.coins -= lost;
+    addLine(`The wall lashes out! ${lost > 0 ? `You drop ${lost} coins.` : 'You have nothing to lose. Somehow worse.'}`, 'danger');
+    if (!S.inventory['hardhat'] && Math.random() < 0.15) die('hit by a wall brick going 40mph');
+    if (Math.random() < 0.3) {
+      setTimeout(() => openCourt('criminal', { reason: 'property damage (the wall)', valueEst: 50 + Math.floor(Math.random()*200) }), 900);
+    }
+    aggravated = 0;
+    save(); refreshHUD();
+  }
+}
+
+// ===================== SEND MESSAGE =====================
+document.getElementById('sendBtn').onclick = sendMsg;
+msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+
+function sendMsg() {
+  if (dead) { addLine('The dead cannot type. Respawn first.', 'muted'); return; }
+  if (isPrisonActive()) { addLine('Cannot chat from prison. Do prison things.', 'muted'); return; }
+  const t = msgInput.value.trim();
+  if (!t) return;
+  msgInput.value = '';
+  addLine(`> ${t}`, 'user');
+  S.msgs++;
+  wallRespond(t);
+  if (S.msgs % 20 === 0) addLine(`[WALL] The wall has been here ${S.msgs} messages. Still a wall.`, 'wall');
+  refreshHUD();
+}
+
+// ===================== LEAVE MENU =====================
+document.getElementById('leaveBtn').onclick = openLeaveMenu;
+
+function openLeaveMenu() {
+  showOverlay(`
+    <div class="overlay-header">
+      <h2>ACTIONS_HUB.EXE</h2>
+    </div>
+    <p style="color:var(--muted); font-size:0.8rem; margin-bottom:12px">// Choose an action away from the wall:</p>
+    <div class="btn-grid">
+      <button class="btn" onclick="doAction('rock')">🪨 Eat Rock</button>
+      <button class="btn" onclick="doAction('grass')">🌿 Touch Grass</button>
+      <button class="btn" onclick="doAction('trash')">🗑️ Dig Trash</button>
+      <button class="btn btn-danger" onclick="doAction('hitwall')">👊 Hit Wall</button>
+      <button class="btn" onclick="doAction('prank')">🎭 Prank Wall</button>
+      <button class="btn" onclick="doAction('complain')">📄 File Complaint</button>
+      <button class="btn" onclick="doAction('stare')">👁️ Stare Contest</button>
+      <button class="btn" onclick="doAction('lick')">👅 Lick Wall</button>
+      <button class="btn" onclick="doAction('paint')">🎨 Paint Wall</button>
+      <button class="btn" onclick="doAction('befriend')">🤝 Befriend Wall</button>
+      <button class="btn" onclick="doAction('invest')">📈 Invest Coins</button>
+      <button class="btn" onclick="doAction('gamble')">🎲 Gamble</button>
+      <button class="btn" onclick="doAction('busking')">🎸 Busk for Coins</button>
+      <button class="btn" onclick="doAction('steal')">🤏 Steal from Wall</button>
+      <button class="btn" onclick="doAction('apologize')">🙏 Apologize to Wall</button>
+      <button class="btn" onclick="doAction('newspaper')">📰 Read Newspaper</button>
+      <button class="btn" onclick="doAction('nap')">💤 Take a Nap</button>
+      <button class="btn btn-accent" onclick="openShop()">🛒 Shop</button>
+    </div>
+    <div class="result-box" id="actionRes">Pick an action.</div>
+    <button class="btn btn-sm" style="margin-top:10px" onclick="closeOverlay()">Return to Wall</button>
+  `);
+}
+
+function doAction(act) {
+  if (dead) { setResult('actionRes', 'You are dead. Respawn.', 'danger'); return; }
+  const r = Math.random();
+  switch(act) {
+    case 'rock':
+      S.rocks++; save(); refreshHUD();
+      const rockFlavors = ['limestone','regret','someone else\'s dreams','gravel and spite','pure determination','old concrete','a brick that escaped'];
+      setResult('actionRes', `Ate rock #${S.rocks}. Flavor: ${rockFlavors[Math.floor(Math.random()*rockFlavors.length)]}.`);
+      if (S.rocks >= 8) die('consumed one too many rocks. The doctor was not surprised.');
+      break;
+    case 'grass':
+      if (r < 0.15) die('touched grass, got grass poisoning (this is why we stay inside)');
+      else if (r < 0.35) { S.coins += 1; setResult('actionRes', 'Touched grass. Found a coin in the dirt. Worth it.', 'success'); save(); refreshHUD(); }
+      else setResult('actionRes', 'Touched grass. Weird vibes. Nothing happened. Probably fine.');
+      break;
+    case 'trash':
+      if (r < 0.12) { const f=5+Math.floor(r*40); S.coins+=f; setResult('actionRes',`Jackpot! Found ${f} coins in the trash!`,'success'); }
+      else if (r < 0.45) { const f=1+Math.floor(r*6); S.coins+=f; setResult('actionRes',`Dug through trash. Found ${f} coin(s) and a questionable coupon.`,'success'); }
+      else if (r < 0.65) setResult('actionRes', 'Trash returned trash. Very on-brand.');
+      else { setResult('actionRes', 'Trash was a raccoon. Raccoon wins.','danger'); S.rep -= 1; }
+      save(); refreshHUD();
+      break;
+    case 'hitwall':
+      aggravated += 3; S.wallMood = aggravated > 5 ? 'furious' : 'angry';
+      setResult('actionRes', 'Punched wall. Hand hurts. Wall does not care.', 'danger');
+      save(); refreshHUD();
+      maybeWallAttack();
+      if (r < 0.7) setTimeout(() => openCourt('criminal', {reason:'criminal mischief (property)', valueEst:40+Math.floor(r*300)}), 800);
+      break;
+    case 'prank':
+      setResult('actionRes', 'Taped a googly eye to the wall. Peak comedy.');
+      if (r < 0.6) setTimeout(() => openCourt('civil', {reason:'emotional distress (the eye)', valueEst:10+Math.floor(r*80)}), 800);
+      break;
+    case 'complain':
+      setResult('actionRes', 'Complaint filed. Reference number: WALL-' + Math.floor(Math.random()*99999));
+      setTimeout(() => openCourt('civil', {reason:'mutual harassment and general vibes', valueEst:30+Math.floor(r*150)}), 700);
+      break;
+    case 'stare':
+      if (r < 0.3) { S.coins += 2; setResult('actionRes', 'Won the stare contest. Wall blinked first. +2 coins somehow.', 'success'); save(); refreshHUD(); }
+      else if (r < 0.6) setResult('actionRes', 'Lost the stare contest. The wall has no eyelids. You never had a chance.');
+      else die('stared too long. eyes stopped working.');
+      break;
+    case 'lick':
+      if (r < 0.2) die('licked wall. contracted brick disease. medical science is baffled.');
+      else if (r < 0.5) setResult('actionRes', 'Licked wall. Tastes like 1987 and bad decisions.');
+      else { S.rep -= 2; setResult('actionRes', 'Wall disgusted. Rep -2. Worth it? You decide.','danger'); save(); refreshHUD(); }
+      break;
+    case 'paint':
+      if (r < 0.4) { S.coins += 5; S.rep += 2; setResult('actionRes', 'Painted a mural. People love it. +5 coins +2 rep.','success'); save(); refreshHUD(); }
+      else if (r < 0.7) setTimeout(() => openCourt('criminal', {reason:'vandalism (sick mural though)', valueEst:100+Math.floor(r*400)}), 800);
+      else die('painting mishap. fell off ladder. no ladder was present.');
+      break;
+    case 'befriend':
+      if (S.rep >= 5) { setResult('actionRes', 'The wall accepts your friendship. A brick glows faintly. Nothing changes but everything is different.', 'success'); S.rep += 3; save(); refreshHUD(); }
+      else setResult('actionRes', `Wall rejects friendship. Rep too low (${S.rep}). Get to +5 first.`,'danger');
+      break;
+    case 'invest':
+      if (S.coins < 5) { setResult('actionRes', 'Need at least 5 coins to invest.','danger'); return; }
+      const investAmt = Math.floor(S.coins * 0.3);
+      if (r < 0.35) { S.coins += investAmt; setResult('actionRes', `Investment paid off! +${investAmt} coins!`,'success'); }
+      else if (r < 0.65) { S.coins -= investAmt; setResult('actionRes', `Lost ${investAmt} coins. The market was a wall.`,'danger'); }
+      else setResult('actionRes', 'Investment broke even. The market is also just a wall apparently.');
+      save(); refreshHUD();
+      break;
+    case 'gamble':
+      if (S.coins < 3) { setResult('actionRes', 'Need at least 3 coins to gamble.','danger'); return; }
+      const bet = 3 + Math.floor(r * Math.min(S.coins, 20));
+      if (r > 0.45) { S.coins += bet; setResult('actionRes', `Won! +${bet} coins. House is confused.`,'success'); }
+      else { S.coins -= Math.min(bet, S.coins); setResult('actionRes', `Lost ${bet} coins. The house is a wall. Of course the house wins.`,'danger'); }
+      save(); refreshHUD();
+      break;
+    case 'busking':
+      const earned = Math.floor(Math.random() * 6);
+      if (earned > 0) { S.coins += earned; setResult('actionRes', `Played air guitar near the wall. Earned ${earned} coins from passersby.`,'success'); }
+      else setResult('actionRes', 'Nobody stopped. The wall gave you a look.');
+      save(); refreshHUD();
+      break;
+    case 'steal':
+      if (r < 0.05) { S.coins += 20; setResult('actionRes', 'Somehow stole 20 coins FROM the wall. How. Where were they.','success'); save(); refreshHUD(); }
+      else if (r < 0.4) { setResult('actionRes', 'Attempted theft. Wall has no pockets. Nothing to steal.'); }
+      else { setTimeout(() => openCourt('criminal', {reason:'attempted robbery of a wall',valueEst:200+Math.floor(r*300)}), 700); setResult('actionRes', 'Wall pressed charges somehow.','danger'); }
+      break;
+    case 'apologize':
+      if (aggravated > 0) { aggravated = Math.max(0, aggravated - 2); S.rep += 1; S.wallMood = S.wallMood === 'furious' ? 'angry' : 'neutral'; setResult('actionRes', 'Apologized. Wall seems slightly less ready to commit violence. Rep +1.','success'); }
+      else setResult('actionRes', "Wall doesn't know what you're apologizing for. Weird.");
+      save(); refreshHUD();
+      break;
+    case 'newspaper':
+      const headlines = [
+        'LOCAL WALL REFUSES TO COMMENT',
+        'BRICK PRICES UP 40%, WALL ECONOMY BOOMING',
+        'MAN ARGUES WITH WALL, WALL WINS AGAIN',
+        'ROCK CONSUMPTION AT ALL-TIME HIGH',
+        'COURT SYSTEM OVERWHELMED BY WALL-RELATED CASES',
+        'SCIENTISTS CONFIRM: WALLS ARE WALLS',
+        'LOCAL MAN LICKS WALL, MEDICAL COMMUNITY BAFFLED',
+      ];
+      setResult('actionRes', `Headline: "${headlines[Math.floor(Math.random()*headlines.length)]}"`);
+      break;
+    case 'nap':
+      if (r < 0.2) die('napped too hard. never woke up. classic.');
+      else if (r < 0.6) { S.coins += 1; setResult('actionRes', 'Napped. Dreamed of coins. Woke up with 1 coin. The dream works.','success'); save(); refreshHUD(); }
+      else setResult('actionRes', 'Napped against the wall. Wall watched the whole time. Slightly unsettling.');
+      break;
+  }
+}
+
+// ===================== COURT SYSTEM =====================
+function openCourt(type, details) {
+  showOverlay(`
+    <div class="overlay-header">
+      <h2>⚖️ COURT_ROOM.EXE</h2>
+    </div>
+    <p style="color:var(--muted); font-size:0.8rem; margin-bottom:10px">Charges: ${details.reason} (Est. Damages: ${details.valueEst} coins)</p>
+    <div class="btn-grid">
+      <button class="btn btn-success" onclick="resolveCourt('plead_guilty', ${details.valueEst})">Plead Guilty</button>
+      <button class="btn" onclick="resolveCourt('argue', ${details.valueEst})">Argue Case</button>
+      <button class="btn btn-danger" onclick="resolveCourt('insult_judge', ${details.valueEst})">Insult Judge</button>
+    </div>
+    <div class="result-box" id="courtRes">The judge glares at you over wire-rimmed glasses.</div>
+  `);
+}
+
+function resolveCourt(choice, est) {
+  if (choice === 'plead_guilty') {
+    const fine = Math.min(S.coins, Math.floor(est * 0.4));
+    S.coins -= fine;
+    save(); refreshHUD();
+    closeOverlay();
+    addLine(`Court fined you ${fine} coins. Justice served?`, 'danger');
+  } else if (choice === 'argue') {
+    if (S.lawyerHired || Math.random() < 0.4) {
+      S.courtWins++; save(); refreshHUD();
+      closeOverlay();
+      addLine('Case dismissed! You out-smarted legal logic.', 'success');
+    } else {
+      S.courtLosses++; save();
+      closeOverlay();
+      startPrison(15 * 60 * 1000);
+    }
+  } else if (choice === 'insult_judge') {
+    S.courtLosses++; save();
+    closeOverlay();
+    startPrison(30 * 60 * 1000);
+  }
+}
+
+// ===================== SHOP =====================
+const shopItems = [
+  { id: 'hardhat', name: '🪖 Hard Hat', desc: 'Protection from wall attacks and Big Guy fights.', price: 15 },
+  { id: 'lawyer', name: '⚖️ Lawyer Retainer', desc: 'Lawyer on call. Get out of prison free.', price: 30 },
+  { id: 'bribe_stash', name: '💰 Bribe Stash', desc: 'Better prison bribes. More persuasion.', price: 20 },
+  { id: 'rock_permit', name: '📋 Rock Eating Permit', desc: 'Authorized to eat extra rocks.', price: 25 }
+];
+
+function openShop() {
+  let html = `
+    <div class="overlay-header">
+      <h2>🛒 E-SHOP_v1.0.EXE</h2>
+    </div>
+    <div class="shop-grid">
+  `;
+  shopItems.forEach(item => {
+    const owned = S.inventory[item.id];
+    html += `
+      <div class="shop-item">
+        <div class="item-name">${item.name}</div>
+        <div class="item-desc">${item.desc}</div>
+        <div class="item-price">${item.price} Coins</div>
+        <button class="btn btn-sm ${owned ? '' : 'btn-accent'}" onclick="buyItem('${item.id}')" ${owned ? 'disabled' : ''}>
+          ${owned ? 'OWNED' : 'BUY'}
+        </button>
+      </div>
+    `;
+  });
+  html += `</div>
+    <div class="result-box" id="shopRes">Welcome to the shop.</div>
+    <button class="btn btn-sm" style="margin-top:10px" onclick="openLeaveMenu()">Back to Actions</button>
+  `;
+  showOverlay(html);
+}
+
+function buyItem(id) {
+  const item = shopItems.find(i => i.id === id);
+  if (!item) return;
+  if (S.coins < item.price) {
+    setResult('shopRes', 'Not enough coins!', 'danger');
+    return;
+  }
+  S.coins -= item.price;
+  S.inventory[id] = true;
+  if (id === 'lawyer') S.lawyerHired = true;
+  save(); refreshHUD();
+  setResult('shopRes', `Purchased ${item.name}!`, 'success');
+  openShop();
+}
+
+refreshHUD();
+addLine("Wall Web Application v13.0 loaded successfully.", "system");
+addLine("Type a message or use the ACTIONS menu to interact.", "muted");
+</script>
+</body>
+</html>

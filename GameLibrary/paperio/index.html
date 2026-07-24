@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper.io Clone</title>
+<style>
+  :root {
+    --bg-color: #080c14;
+    --card-bg: rgba(15, 23, 42, 0.92);
+    --border-color: #1e293b;
+    --accent-color: #38bdf8;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    font-family: var(--font);
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  #webgl-container {
+    position: absolute;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+  }
+
+  header {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    gap: 12px;
+    z-index: 10;
+  }
+
+  .stat-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    padding: 8px 16px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--accent-color);
+  }
+
+  .diamond-display {
+    color: #00f0ff;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  #leaderboard {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px 16px;
+    width: 200px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    z-index: 10;
+  }
+
+  .lb-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #94a3b8;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+
+  .lb-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  #minimap {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 50%;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    z-index: 10;
+  }
+
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 12, 20, 0.88);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    z-index: 20;
+  }
+
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-card {
+    background: #0f172a;
+    border: 2px solid var(--border-color);
+    border-radius: 20px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    max-width: 620px;
+    width: 94%;
+  }
+
+  .modal-card h1 {
+    font-size: 32px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: #1e293b;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+  }
+
+  .code-container {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .code-btn {
+    background: #334155;
+    color: #fff;
+    border: none;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .tabs-header {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-weight: 800;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 6px 0;
+  }
+
+  .tab-btn.active {
+    color: var(--accent-color);
+    border-bottom: 2px solid var(--accent-color);
+  }
+
+  .grid-container {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .shop-card {
+    background: #1e293b;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+  }
+
+  .shop-card.selected { border-color: var(--accent-color); }
+  .shop-card.locked { opacity: 0.5; }
+
+  .rarity-common { border-color: #94a3b8 !important; }
+  .rarity-rare { border-color: #3b82f6 !important; }
+  .rarity-epic { border-color: #a855f7 !important; }
+  .rarity-legendary { border-color: #eab308 !important; }
+  .rarity-mythic { border-color: #ef4444 !important; }
+
+  .item-preview {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.3);
+    background-size: cover;
+    background-position: center;
+  }
+
+  .item-name { font-size: 10px; font-weight: 700; }
+  .item-desc { font-size: 8px; color: #94a3b8; text-align: center; }
+
+  .count-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: #0284c7;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 8px;
+  }
+
+  .sell-btn {
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 8px;
+    font-weight: 800;
+    padding: 3px 6px;
+    cursor: pointer;
+    margin-top: 2px;
+  }
+
+  /* Cases UI */
+  .cases-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .case-section-title {
+    font-size: 11px;
+    font-weight: 900;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: left;
+  }
+
+  .cases-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .case-card {
+    flex: 1;
+    background: #1e293b;
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .case-card.novice { border-color: #3b82f6; }
+  .case-card.elite { border-color: #a855f7; }
+  .case-card.mythic { border-color: #ef4444; }
+  .case-card.trail_elemental { border-color: #06b6d4; }
+  .case-card.trail_cosmic { border-color: #eab308; }
+
+  .case-icon { font-size: 24px; }
+  .case-title { font-size: 10px; font-weight: 800; }
+  .case-btn {
+    background: #0284c7;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-weight: 800;
+    font-size: 9px;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .drop-result {
+    font-size: 12px;
+    font-weight: 900;
+    min-height: 16px;
+  }
+
+  /* CS:GO STYLE CASE UNBOXING ANIMATION */
+  .spinner-modal {
+    z-index: 30;
+  }
+
+  .spinner-viewport {
+    position: relative;
+    width: 100%;
+    height: 120px;
+    background: #090d16;
+    border: 2px solid var(--border-color);
+    border-radius: 14px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+
+  .spinner-pointer {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 100%;
+    background: #eab308;
+    z-index: 5;
+    box-shadow: 0 0 10px #eab308;
+  }
+
+  .spinner-pointer::before, .spinner-pointer::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+  }
+
+  .spinner-pointer::before {
+    top: 0;
+    border-top: 10px solid #eab308;
+  }
+
+  .spinner-pointer::after {
+    bottom: 0;
+    border-bottom: 10px solid #eab308;
+  }
+
+  .spinner-track {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+  }
+
+  .spinner-item {
+    min-width: 100px;
+    max-width: 100px;
+    height: 100px;
+    margin: 0 5px;
+    background: #1e293b;
+    border-radius: 10px;
+    border-bottom: 4px solid #94a3b8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-sizing: border-box;
+  }
+
+  .spinner-item-preview {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+  }
+
+  .spinner-item-title {
+    font-size: 9px;
+    font-weight: 800;
+    text-align: center;
+    padding: 0 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 15px;
+    font-weight: 800;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+    width: 100%;
+  }
+
+  .btn-secondary { background: #334155; box-shadow: none; }
+  .stats-summary { font-size: 11px; color: #94a3b8; display: flex; gap: 16px; }
+  #code-msg { font-size: 11px; height: 14px; font-weight: 700; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="webgl-container"></div>
+
+<header>
+  <div class="stat-card">
+    <span class="stat-label">Territory</span>
+    <span class="stat-value" id="ui-coverage">0.0%</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Kills</span>
+    <span class="stat-value" id="ui-kills" style="color: #22c55e;">0</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Diamonds</span>
+    <span class="stat-value diamond-display">💎 <span id="ui-diamonds">0</span></span>
+  </div>
+</header>
+
+<div id="leaderboard">
+  <div class="lb-title">Leaderboard</div>
+  <div id="lb-entries"></div>
+</div>
+
+<canvas id="minimap" width="140" height="140"></canvas>
+
+<div class="modal-overlay active" id="titleModal">
+  <div class="modal-card">
+    <h1>Paper.io 3D</h1>
+    <input type="text" id="playerNameInput" class="input-field" placeholder="Enter Your Name" maxlength="12" value="Player">
+
+    <div class="code-container">
+      <input type="text" id="secretCodeInput" class="input-field" placeholder="Secret Code" style="text-transform: uppercase;">
+      <button class="code-btn" onclick="redeemSecretCode()">REDEEM</button>
+    </div>
+    <div id="code-msg"></div>
+
+    <div class="tabs-header">
+      <button class="tab-btn active" onclick="switchTab('skins')">SKINS</button>
+      <button class="tab-btn" onclick="switchTab('trails')">TRAILS</button>
+      <button class="tab-btn" onclick="switchTab('cases')">🎁 CASES</button>
+      <button class="tab-btn" onclick="switchTab('backpack')">🎒 BACKPACK</button>
+    </div>
+
+    <div class="grid-container" id="shopGridContainer"></div>
+
+    <div class="stats-summary">
+      <span>Max Score: <strong id="stat-max-score" style="color:#fff;">0%</strong></span>
+      <span>Total Diamonds: <strong id="stat-diamonds" style="color:#00f0ff;">💎 0</strong></span>
+    </div>
+
+    <button class="btn" onclick="startNewMatch()">PLAY GAME</button>
+  </div>
+</div>
+
+<div class="modal-overlay spinner-modal" id="spinnerModal">
+  <div class="modal-card">
+    <h2 id="spinner-case-title" style="font-size: 24px; font-weight: 900;">OPENING CASE...</h2>
+    <div class="spinner-viewport">
+      <div class="spinner-pointer"></div>
+      <div class="spinner-track" id="spinnerTrack"></div>
+    </div>
+    <div id="spinner-result" class="drop-result" style="margin-top: 6px;">Unboxing...</div>
+    <button class="btn" id="spinnerCollectBtn" style="display: none; margin-top: 10px;" onclick="closeSpinnerModal()">COLLECT ITEM</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="gameOverModal">
+  <div class="modal-card">
+    <h2 id="modal-title" style="font-size: 28px; font-weight: 900;">ELIMINATED!</h2>
+    <p style="color: #94a3b8;">Max Territory: <strong id="final-score" style="color:#fff;">0%</strong></p>
+    <p style="color: #22c55e; font-weight: 800;">Kills: <span id="final-kills">0</span> (+<span id="earned-kill-diamonds">0</span> 💎)</p>
+    <p style="color: #00f0ff; font-weight: 800;">Total Earned: 💎 +<span id="earned-diamonds">0</span></p>
+    <button class="btn" onclick="startNewMatch()">PLAY AGAIN</button>
+    <button class="btn btn-secondary" onclick="openTitleMenu()">MAIN MENU</button>
+  </div>
+</div>
+
+<script>
+// --- TEXTURE LOADER & PRELOADS ---
+const textureLoader = new THREE.TextureLoader();
+const birbTexture = textureLoader.load('birb.png');
+const bowlingTexture = textureLoader.load('bowling-ball.png');
+
+// --- GAME CONFIG & EXPANDED ITEMS ---
+const ARENA_RADIUS = 2400;
+const PLAYER_SPEED = 3.8;
+const PLAYER_SIZE = 22;
+const SPAWN_SAFE_RADIUS = 70;
+const MAX_BOTS = 6;
+
+const RARITY = {
+  COMMON: { name: 'Common', color: '#94a3b8', sellValue: 10 },
+  RARE: { name: 'Rare', color: '#3b82f6', sellValue: 25 },
+  EPIC: { name: 'Epic', color: '#a855f7', sellValue: 60 },
+  LEGENDARY: { name: 'Legendary', color: '#eab308', sellValue: 150 },
+  MYTHIC: { name: 'Mythic', color: '#ef4444', sellValue: 400 }
+};
+
+// --- SKINS ---
+const BASE_SKINS = [
+  { id: 'blue', name: 'Classic Blue', color: 0x38bdf8, type: 'cube', rarity: RARITY.COMMON, price: 0, req: () => true },
+  { id: 'red', name: 'Ruby Red', color: 0xef4444, type: 'cube', rarity: RARITY.COMMON, price: 0, req: () => true },
+  { id: 'green', name: 'Emerald', color: 0x22c55e, type: 'cube', rarity: RARITY.COMMON, price: 0, req: () => true },
+  { id: 'purple', name: 'Neon Purple', color: 0xa855f7, type: 'cube', rarity: RARITY.RARE, price: 75, req: (s) => s.purchasedSkins.includes('purple') },
+  { id: 'fire', name: 'Fire Dragon', color: 0xea580c, type: 'cube', rarity: RARITY.RARE, price: 100, req: (s) => s.purchasedSkins.includes('fire') },
+  { id: 'birb', name: 'Birb Block', color: 0x38bdf8, type: 'png_cube', texture: birbTexture, previewImg: 'birb.png', rarity: RARITY.EPIC, price: 0, desc: 'Secret Code', req: (s) => s.unlockedCodes.includes('v13') },
+  { id: 'bowling', name: 'Bowling Cube', color: 0x111827, type: 'png_cube', texture: bowlingTexture, previewImg: 'bowling-ball.png', rarity: RARITY.EPIC, price: 0, desc: '20% Territory', req: (s) => s.maxScore >= 20.0 },
+  { id: 'cube_donut', name: 'Cube Donut', color: 0xf472b6, type: 'donut', rarity: RARITY.LEGENDARY, price: 0, desc: '100% Territory', req: (s) => s.maxScore >= 100.0 },
+  { id: 'galaxy', name: 'Galaxy Void', color: 0x312e81, type: 'cube', rarity: RARITY.MYTHIC, price: 0, desc: 'Secret Code', req: (s) => s.unlockedCodes.includes('galaxy') }
+];
+
+const CASE_EXCLUSIVE_SKINS = [
+  { id: 'case_slate', name: 'Slate Box', color: 0x64748b, type: 'cube', rarity: RARITY.COMMON, caseSource: 'novice' },
+  { id: 'case_lime', name: 'Lime Slice', color: 0x84cc16, type: 'cube', rarity: RARITY.COMMON, caseSource: 'novice' },
+  { id: 'case_coral', name: 'Coral Pop', color: 0xf43f5e, type: 'cube', rarity: RARITY.COMMON, caseSource: 'novice' },
+  { id: 'case_ocean', name: 'Deep Ocean', color: 0x0284c7, type: 'cube', rarity: RARITY.RARE, caseSource: 'novice' },
+  { id: 'case_amber', name: 'Amber Glow', color: 0xd97706, type: 'cube', rarity: RARITY.RARE, caseSource: 'novice' },
+
+  { id: 'case_amethyst', name: 'Amethyst Crystal', color: 0x9333ea, type: 'cube', rarity: RARITY.EPIC, caseSource: 'elite' },
+  { id: 'case_cyber', name: 'Cyber Neon', color: 0x06b6d4, type: 'cube', rarity: RARITY.EPIC, caseSource: 'elite' },
+  { id: 'case_gold', name: 'Pure Gold Block', color: 0xffd700, type: 'cube', rarity: RARITY.LEGENDARY, caseSource: 'elite' },
+  { id: 'case_diamond', name: 'Diamond Core', color: 0x00f0ff, type: 'cube', rarity: RARITY.LEGENDARY, caseSource: 'elite' },
+
+  { id: 'case_plasma', name: 'Plasma Surge', color: 0xec4899, type: 'cube', rarity: RARITY.LEGENDARY, caseSource: 'mythic' },
+  { id: 'case_supernova', name: 'Supernova', color: 0xf59e0b, type: 'cube', rarity: RARITY.MYTHIC, caseSource: 'mythic' },
+  { id: 'case_voidlord', name: 'Void Lord', color: 0x4c1d95, type: 'cube', rarity: RARITY.MYTHIC, caseSource: 'mythic' }
+];
+
+const ALL_SKINS = [...BASE_SKINS, ...CASE_EXCLUSIVE_SKINS];
+
+// --- TRAILS ---
+const BASE_TRAILS = [
+  { id: 'default', itemType: 'trail', name: 'Standard', color: null, rarity: RARITY.COMMON, price: 0, req: () => true },
+  { id: 'neon_cyan', itemType: 'trail', name: 'Cyber Cyan', color: 0x00f0ff, rarity: RARITY.RARE, price: 30, req: (s) => s.purchasedTrails.includes('neon_cyan') },
+  { id: 'gold_trail', itemType: 'trail', name: 'Gold Dust', color: 0xffd700, rarity: RARITY.RARE, price: 75, req: (s) => s.purchasedTrails.includes('gold_trail') },
+  { id: 'birb_trail', itemType: 'trail', name: 'Birb Trail', texture: birbTexture, previewImg: 'birb.png', rarity: RARITY.EPIC, price: 150, req: (s) => s.purchasedTrails.includes('birb_trail') },
+  { id: 'bowling_trail', itemType: 'trail', name: 'Strike Trail', texture: bowlingTexture, previewImg: 'bowling-ball.png', rarity: RARITY.EPIC, price: 150, req: (s) => s.purchasedTrails.includes('bowling_trail') }
+];
+
+const CASE_EXCLUSIVE_TRAILS = [
+  { id: 'trail_ruby', itemType: 'trail', name: 'Ruby Glow Trail', color: 0xef4444, rarity: RARITY.COMMON, caseSource: 'trail_elemental' },
+  { id: 'trail_acid', itemType: 'trail', name: 'Acid Green Trail', color: 0x84cc16, rarity: RARITY.COMMON, caseSource: 'trail_elemental' },
+  { id: 'trail_frost', itemType: 'trail', name: 'Frost Blue Trail', color: 0x38bdf8, rarity: RARITY.RARE, caseSource: 'trail_elemental' },
+  { id: 'trail_lightning', itemType: 'trail', name: 'Volt Trail', color: 0xfacc15, rarity: RARITY.EPIC, caseSource: 'trail_elemental' },
+
+  { id: 'trail_magma', itemType: 'trail', name: 'Magma Flow Trail', color: 0xea580c, rarity: RARITY.EPIC, caseSource: 'trail_cosmic' },
+  { id: 'trail_starlight', itemType: 'trail', name: 'Starlight Prism', color: 0xf472b6, rarity: RARITY.LEGENDARY, caseSource: 'trail_cosmic' },
+  { id: 'trail_blackhole', itemType: 'trail', name: 'Blackhole Beam', color: 0x68d391, rarity: RARITY.MYTHIC, caseSource: 'trail_cosmic' }
+];
+
+const ALL_TRAILS = [...BASE_TRAILS, ...CASE_EXCLUSIVE_TRAILS];
+
+// --- CASE DEFINITIONS (SKIN & TRAIL CASES) ---
+const CASE_TYPES = [
+  // SKIN CASES
+  {
+    id: 'novice',
+    category: 'skin',
+    name: 'Novice Skin Case',
+    cost: 25,
+    icon: '📦',
+    cssClass: 'novice',
+    loot: [
+      { itemId: 'case_slate', chance: 35 },
+      { itemId: 'case_lime', chance: 35 },
+      { itemId: 'case_coral', chance: 15 },
+      { itemId: 'case_ocean', chance: 10 },
+      { itemId: 'case_amber', chance: 5 }
+    ]
+  },
+  {
+    id: 'elite',
+    category: 'skin',
+    name: 'Elite Skin Case',
+    cost: 75,
+    icon: '🎁',
+    cssClass: 'elite',
+    loot: [
+      { itemId: 'case_ocean', chance: 30 },
+      { itemId: 'case_amber', chance: 30 },
+      { itemId: 'case_amethyst', chance: 20 },
+      { itemId: 'case_cyber', chance: 12 },
+      { itemId: 'case_gold', chance: 5 },
+      { itemId: 'case_diamond', chance: 3 }
+    ]
+  },
+  {
+    id: 'mythic',
+    category: 'skin',
+    name: 'Mythic Skin Case',
+    cost: 200,
+    icon: '👑',
+    cssClass: 'mythic',
+    loot: [
+      { itemId: 'case_amethyst', chance: 25 },
+      { itemId: 'case_cyber', chance: 25 },
+      { itemId: 'case_gold', chance: 20 },
+      { itemId: 'case_diamond', chance: 15 },
+      { itemId: 'case_plasma', chance: 10 },
+      { itemId: 'case_supernova', chance: 4 },
+      { itemId: 'case_voidlord', chance: 1 }
+    ]
+  },
+  // TRAIL CASES
+  {
+    id: 'trail_elemental',
+    category: 'trail',
+    name: 'Elemental Trail Case',
+    cost: 40,
+    icon: '⚡',
+    cssClass: 'trail_elemental',
+    loot: [
+      { itemId: 'trail_ruby', chance: 40 },
+      { itemId: 'trail_acid', chance: 35 },
+      { itemId: 'trail_frost', chance: 18 },
+      { itemId: 'trail_lightning', chance: 7 }
+    ]
+  },
+  {
+    id: 'trail_cosmic',
+    category: 'trail',
+    name: 'Cosmic Trail Case',
+    cost: 120,
+    icon: '✨',
+    cssClass: 'trail_cosmic',
+    loot: [
+      { itemId: 'trail_frost', chance: 35 },
+      { itemId: 'trail_lightning', chance: 30 },
+      { itemId: 'trail_magma', chance: 20 },
+      { itemId: 'trail_starlight', chance: 12 },
+      { itemId: 'trail_blackhole', chance: 3 }
+    ]
+  }
+];
+
+let playerStats = {
+  maxScore: 0,
+  totalKills: 0,
+  diamonds: 200,
+  purchasedSkins: ['blue', 'red', 'green'],
+  purchasedTrails: ['default'],
+  unlockedCodes: [],
+  caseBackpack: {} // stores skin and trail IDs
+};
+
+function loadSavedStats() {
+  const saved = localStorage.getItem('paperio_deluxe_stats');
+  if (saved) { 
+    try { 
+      playerStats = { ...playerStats, ...JSON.parse(saved) }; 
+      if (!playerStats.caseBackpack) playerStats.caseBackpack = {};
+      if (!playerStats.purchasedSkins) playerStats.purchasedSkins = ['blue', 'red', 'green'];
+      if (!playerStats.purchasedTrails) playerStats.purchasedTrails = ['default'];
+    } catch(e){} 
+  }
+}
+function saveStats() { localStorage.setItem('paperio_deluxe_stats', JSON.stringify(playerStats)); }
+
+let selectedSkinId = 'blue';
+let selectedTrailId = 'default';
+let activeTab = 'skins';
+
+function getItemById(id) {
+  return ALL_SKINS.find(s => s.id === id) || ALL_TRAILS.find(t => t.id === id);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  renderShopGrid();
+}
+
+function redeemSecretCode() {
+  const input = document.getElementById('secretCodeInput');
+  const msg = document.getElementById('code-msg');
+  const code = input.value.trim().toLowerCase();
+
+  const codeMap = { 'v13': 'v13', 'galaxy': 'galaxy' };
+
+  if (codeMap[code]) {
+    const key = codeMap[code];
+    if (!playerStats.unlockedCodes.includes(key)) {
+      playerStats.unlockedCodes.push(key);
+      saveStats();
+      msg.style.color = '#22c55e';
+      msg.textContent = 'Secret Skin Unlocked!';
+    } else {
+      msg.style.color = '#eab308';
+      msg.textContent = 'Code already redeemed!';
+    }
+  } else {
+    msg.style.color = '#ef4444';
+    msg.textContent = 'Invalid Code!';
+  }
+  input.value = '';
+  renderShopGrid();
+}
+
+// --- CS:GO STYLE ANIMATED CASE SYSTEM ---
+let pendingDropItem = null;
+
+function getRandomLootItem(caseDef) {
+  const totalWeight = caseDef.loot.reduce((sum, item) => sum + item.chance, 0);
+  let roll = Math.random() * totalWeight;
+  for (let item of caseDef.loot) {
+    if (roll <= item.chance) return item.itemId;
+    roll -= item.chance;
+  }
+  return caseDef.loot[0].itemId;
+}
+
+function openCaseTier(caseId) {
+  const cDef = CASE_TYPES.find(c => c.id === caseId);
+  if (!cDef) return;
+
+  if (playerStats.diamonds < cDef.cost) {
+    const msgElem = document.getElementById('case-drop-msg');
+    if (msgElem) {
+      msgElem.style.color = '#ef4444';
+      msgElem.textContent = 'Not enough diamonds!';
+    }
+    return;
+  }
+
+  playerStats.diamonds -= cDef.cost;
+  saveStats();
+
+  const winningItemId = getRandomLootItem(cDef);
+  pendingDropItem = getItemById(winningItemId);
+
+  const totalItems = 40;
+  const winnerIndex = 32;
+  const track = document.getElementById('spinnerTrack');
+  track.innerHTML = '';
+  track.style.transition = 'none';
+  track.style.transform = 'translateX(0px)';
+
+  for (let i = 0; i < totalItems; i++) {
+    let itemId = (i === winnerIndex) ? winningItemId : getRandomLootItem(cDef);
+    let item = getItemById(itemId);
+
+    const div = document.createElement('div');
+    div.className = 'spinner-item';
+    div.style.borderBottomColor = item.rarity.color;
+
+    const bgStyle = item.previewImg ? `background-image: url('${item.previewImg}');` : `background:#${(item.color || 0x38bdf8).toString(16).padStart(6, '0')};`;
+    div.innerHTML = `
+      <div class="spinner-item-preview" style="${bgStyle}"></div>
+      <div class="spinner-item-title" style="color:${item.rarity.color};">${item.name}</div>
+    `;
+    track.appendChild(div);
+  }
+
+  document.getElementById('spinner-case-title').textContent = `OPENING ${cDef.name.toUpperCase()}`;
+  document.getElementById('spinner-result').textContent = 'Unboxing...';
+  document.getElementById('spinner-result').style.color = '#f8fafc';
+  document.getElementById('spinnerCollectBtn').style.display = 'none';
+
+  document.getElementById('spinnerModal').classList.add('active');
+
+  setTimeout(() => {
+    const itemWidth = 110;
+    const viewportWidth = document.querySelector('.spinner-viewport').offsetWidth;
+    const centerOffset = (viewportWidth / 2) - (itemWidth / 2);
+    const targetOffset = (winnerIndex * itemWidth) - centerOffset + (Math.random() * 60 - 30);
+
+    track.style.transition = 'transform 5.5s cubic-bezier(0.08, 0.9, 0.1, 1)';
+    track.style.transform = `translateX(-${targetOffset}px)`;
+
+    setTimeout(() => {
+      playerStats.caseBackpack[winningItemId] = (playerStats.caseBackpack[winningItemId] || 0) + 1;
+      saveStats();
+
+      const resText = document.getElementById('spinner-result');
+      resText.style.color = pendingDropItem.rarity.color;
+      resText.textContent = `UNBOXED: [${pendingDropItem.rarity.name.toUpperCase()}] ${pendingDropItem.name}!`;
+      document.getElementById('spinnerCollectBtn').style.display = 'block';
+    }, 5600);
+  }, 100);
+}
+
+function closeSpinnerModal() {
+  document.getElementById('spinnerModal').classList.remove('active');
+  renderShopGrid();
+}
+
+function sellBackpackItem(itemId, e) {
+  e.stopPropagation();
+  const count = playerStats.caseBackpack[itemId] || 0;
+  if (count <= 0) return;
+
+  const item = getItemById(itemId);
+  if (!item) return;
+
+  playerStats.caseBackpack[itemId]--;
+  if (playerStats.caseBackpack[itemId] <= 0) {
+    delete playerStats.caseBackpack[itemId];
+  }
+
+  playerStats.diamonds += item.rarity.sellValue;
+  saveStats();
+  renderShopGrid();
+}
+
+function renderShopGrid() {
+  loadSavedStats();
+  document.getElementById('stat-max-score').textContent = `${playerStats.maxScore.toFixed(1)}%`;
+  document.getElementById('stat-diamonds').textContent = `💎 ${playerStats.diamonds}`;
+  document.getElementById('ui-diamonds').textContent = playerStats.diamonds;
+
+  const container = document.getElementById('shopGridContainer');
+  container.innerHTML = '';
+
+  if (activeTab === 'cases') {
+    let casesHtml = `
+      <div class="cases-wrapper">
+        <div class="drop-result" id="case-drop-msg">Select a case to unbox!</div>
+
+        <div class="case-section-title">📦 Skin Cases</div>
+        <div class="cases-row">
+    `;
+
+    CASE_TYPES.filter(c => c.category === 'skin').forEach(c => {
+      casesHtml += `
+        <div class="case-card ${c.cssClass}">
+          <div class="case-icon">${c.icon}</div>
+          <div class="case-title">${c.name}</div>
+          <button class="case-btn" onclick="openCaseTier('${c.id}')">OPEN (💎 ${c.cost})</button>
+        </div>
+      `;
+    });
+
+    casesHtml += `</div><div class="case-section-title">⚡ Trail Cases</div><div class="cases-row">`;
+
+    CASE_TYPES.filter(c => c.category === 'trail').forEach(c => {
+      casesHtml += `
+        <div class="case-card ${c.cssClass}">
+          <div class="case-icon">${c.icon}</div>
+          <div class="case-title">${c.name}</div>
+          <button class="case-btn" onclick="openCaseTier('${c.id}')">OPEN (💎 ${c.cost})</button>
+        </div>
+      `;
+    });
+
+    casesHtml += `</div></div>`;
+    container.innerHTML = casesHtml;
+    return;
+  }
+
+  if (activeTab === 'backpack') {
+    const backpackKeys = Object.keys(playerStats.caseBackpack);
+    if (backpackKeys.length === 0) {
+      container.innerHTML = `<div style="grid-column: span 4; color: #94a3b8; font-size: 12px; font-weight: 700; padding: 20px;">Your Case Backpack is empty. Open skin or trail cases to collect items!</div>`;
+      return;
+    }
+
+    backpackKeys.forEach(itemId => {
+      const count = playerStats.caseBackpack[itemId];
+      if (count <= 0) return;
+
+      const item = getItemById(itemId);
+      if (!item) return;
+
+      const isSelected = (item.itemType === 'trail') ? item.id === selectedTrailId : item.id === selectedSkinId;
+      const card = document.createElement('div');
+      card.className = `shop-card rarity-${item.rarity.name.toLowerCase()} ${isSelected ? 'selected' : ''}`;
+      const bgStyle = item.previewImg ? `background-image: url('${item.previewImg}');` : `background:#${(item.color || 0x38bdf8).toString(16).padStart(6, '0')};`;
+
+      card.innerHTML = `
+        <span class="count-badge">x${count}</span>
+        <div class="item-preview" style="${bgStyle}"></div>
+        <div class="item-name">${item.name}</div>
+        <div class="item-desc" style="color: ${item.rarity.color}; font-weight:800;">${item.itemType === 'trail' ? 'Trail' : 'Skin'} • ${item.rarity.name}</div>
+        <button class="sell-btn" onclick="sellBackpackItem('${item.id}', event)">Sell +💎${item.rarity.sellValue}</button>
+      `;
+
+      card.onclick = () => {
+        if (item.itemType === 'trail') {
+          selectedTrailId = item.id;
+        } else {
+          selectedSkinId = item.id;
+        }
+        renderShopGrid();
+      };
+      container.appendChild(card);
+    });
+    return;
+  }
+
+  if (activeTab === 'skins') {
+    ALL_SKINS.forEach(skin => {
+      const inBackpack = (playerStats.caseBackpack[skin.id] || 0) > 0;
+      if (skin.caseSource && !inBackpack) return;
+
+      const unlocked = skin.req ? skin.req(playerStats) : inBackpack;
+      const card = document.createElement('div');
+      card.className = `shop-card rarity-${skin.rarity.name.toLowerCase()} ${unlocked ? '' : 'locked'} ${skin.id === selectedSkinId ? 'selected' : ''}`;
+      
+      let priceText = unlocked ? skin.rarity.name : (skin.price > 0 ? `💎 ${skin.price}` : (skin.desc || 'Locked'));
+      const bgStyle = skin.previewImg ? `background-image: url('${skin.previewImg}');` : `background:#${skin.color.toString(16).padStart(6, '0')};`;
+
+      card.innerHTML = `
+        <div class="item-preview" style="${bgStyle}"></div>
+        <div class="item-name">${skin.name}</div>
+        <div class="item-desc" style="color: ${skin.rarity.color}; font-weight:800;">${priceText}</div>
+      `;
+
+      card.onclick = () => {
+        if (unlocked) {
+          selectedSkinId = skin.id;
+          renderShopGrid();
+        } else if (skin.price > 0 && playerStats.diamonds >= skin.price) {
+          playerStats.diamonds -= skin.price;
+          playerStats.purchasedSkins.push(skin.id);
+          selectedSkinId = skin.id;
+          saveStats();
+          renderShopGrid();
+        }
+      };
+      container.appendChild(card);
+    });
+  } else {
+    ALL_TRAILS.forEach(trail => {
+      const inBackpack = (playerStats.caseBackpack[trail.id] || 0) > 0;
+      if (trail.caseSource && !inBackpack) return;
+
+      const unlocked = trail.req ? trail.req(playerStats) : inBackpack;
+      const card = document.createElement('div');
+      card.className = `shop-card rarity-${trail.rarity.name.toLowerCase()} ${unlocked ? '' : 'locked'} ${trail.id === selectedTrailId ? 'selected' : ''}`;
+      
+      let priceText = unlocked ? 'Unlocked' : `💎 ${trail.price}`;
+      const bgStyle = trail.previewImg ? `background-image: url('${trail.previewImg}');` : (trail.color ? `#${trail.color.toString(16).padStart(6, '0')}` : 'linear-gradient(45deg, #0284c7, #38bdf8)');
+
+      card.innerHTML = `
+        <div class="item-preview" style="background:${bgStyle};"></div>
+        <div class="item-name">${trail.name}</div>
+        <div class="item-desc">${priceText}</div>
+      `;
+
+      card.onclick = () => {
+        if (unlocked) {
+          selectedTrailId = trail.id;
+          renderShopGrid();
+        } else if (trail.price > 0 && playerStats.diamonds >= trail.price) {
+          playerStats.diamonds -= trail.price;
+          playerStats.purchasedTrails.push(trail.id);
+          selectedTrailId = trail.id;
+          saveStats();
+          renderShopGrid();
+        }
+      };
+      container.appendChild(card);
+    });
+  }
+}
+
+// --- THREE.JS GRAPHICS ---
+const container = document.getElementById('webgl-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080c14);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 10, 10000);
+camera.position.set(0, 1200, 800);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+container.appendChild(renderer.domElement);
+
+const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+scene.add(ambientLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+dirLight.position.set(200, 1500, 200);
+scene.add(dirLight);
+
+// Arena Base
+const arenaGeo = new THREE.CylinderGeometry(ARENA_RADIUS, ARENA_RADIUS, 10, 64);
+const arenaMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+const arenaMesh = new THREE.Mesh(arenaGeo, arenaMat);
+arenaMesh.position.y = -5;
+scene.add(arenaMesh);
+
+// Outer Ring Wall
+const ringGeo = new THREE.RingGeometry(ARENA_RADIUS - 12, ARENA_RADIUS + 12, 64);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide });
+const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+ringMesh.rotation.x = Math.PI / 2;
+scene.add(ringMesh);
+
+// Golden Crown Model
+function buildGoldenCrown() {
+  const crownGroup = new THREE.Group();
+
+  const goldMat = new THREE.MeshPhongMaterial({ color: 0xffd700, emissive: 0x443300, specular: 0xffffff, shininess: 100 });
+  const rubyMat = new THREE.MeshPhongMaterial({ color: 0xef4444, emissive: 0x550000, specular: 0xffaaaa, shininess: 80 });
+
+  const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 5, 32), goldMat);
+  baseMesh.position.y = 2;
+  crownGroup.add(baseMesh);
+
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(4, 14, 4), goldMat);
+    spike.position.set(Math.cos(angle) * 14, 11, Math.sin(angle) * 14);
+    spike.rotation.y = angle;
+    crownGroup.add(spike);
+
+    const gem = new THREE.Mesh(new THREE.SphereGeometry(2.5, 8, 8), rubyMat);
+    gem.position.set(Math.cos(angle) * 14, 18, Math.sin(angle) * 14);
+    crownGroup.add(gem);
+  }
+
+  crownGroup.position.y = 48;
+  return crownGroup;
+}
+
+const crownGroup = buildGoldenCrown();
+scene.add(crownGroup);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- BUILD 3D SKINS ---
+function buildCubeDonutMesh() {
+  const group = new THREE.Group();
+
+  const doughMat = new THREE.MeshStandardMaterial({ color: 0xc88e55, roughness: 0.6 });
+  const baseBox = new THREE.Mesh(new THREE.BoxGeometry(22, 12, 22), doughMat);
+  baseBox.position.y = 6;
+  group.add(baseBox);
+
+  const frostingMat = new THREE.MeshStandardMaterial({ color: 0xf4a6d7, roughness: 0.3 });
+  const topFrosting = new THREE.Mesh(new THREE.BoxGeometry(22.6, 5, 22.6), frostingMat);
+  topFrosting.position.y = 11;
+  group.add(topFrosting);
+
+  const holeMat = new THREE.MeshStandardMaterial({ color: 0x986333, roughness: 0.8 });
+  const holeBox = new THREE.Mesh(new THREE.BoxGeometry(6, 14, 6), holeMat);
+  holeBox.position.y = 7;
+  group.add(holeBox);
+
+  return group;
+}
+
+function create3DSkinMesh(skinObj) {
+  if (skinObj.type === 'donut') {
+    return buildCubeDonutMesh();
+  } else if (skinObj.type === 'png_cube') {
+    const group = new THREE.Group();
+    const geo = new THREE.BoxGeometry(PLAYER_SIZE, PLAYER_SIZE, PLAYER_SIZE);
+    const mat = new THREE.MeshStandardMaterial({ map: skinObj.texture, roughness: 0.3 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = PLAYER_SIZE / 2;
+    group.add(mesh);
+    return group;
+  } else {
+    const group = new THREE.Group();
+    const geo = new THREE.BoxGeometry(PLAYER_SIZE, PLAYER_SIZE, PLAYER_SIZE);
+    const mat = new THREE.MeshStandardMaterial({ color: skinObj.color || 0x38bdf8, roughness: 0.3 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = PLAYER_SIZE / 2;
+    group.add(mesh);
+    return group;
+  }
+}
+
+// --- GAME STATE ---
+let players = [];
+let gameLoopTimer = null;
+let botIdCounter = 10;
+
+function startNewMatch() {
+  players.forEach(p => {
+    scene.remove(p.mesh);
+    if(p.territoryMesh) scene.remove(p.territoryMesh);
+    if(p.trailMesh) scene.remove(p.trailMesh);
+  });
+  players = [];
+
+  const nameInput = document.getElementById('playerNameInput').value.trim() || 'Player';
+  const chosenSkin = ALL_SKINS.find(s => s.id === selectedSkinId) || ALL_SKINS[0];
+  const chosenTrail = ALL_TRAILS.find(t => t.id === selectedTrailId) || ALL_TRAILS[0];
+
+  players.push(createPlayer(1, nameInput, 0, 0, chosenSkin, chosenTrail, true, 'player'));
+
+  const botColors = [0xef4444, 0x22c55e, 0xeab308, 0xa855f7, 0x14b8a6, 0xf97316];
+  for (let i = 0; i < MAX_BOTS; i++) {
+    const angle = (i / MAX_BOTS) * Math.PI * 2;
+    const dist = 800 + Math.random() * 600;
+    const bx = Math.cos(angle) * dist;
+    const bz = Math.sin(angle) * dist;
+    const botSkin = { color: botColors[i % botColors.length], type: 'cube', rarity: RARITY.COMMON };
+    players.push(createPlayer(i + 2, `Bot ${i+1}`, bx, bz, botSkin, ALL_TRAILS[0], false, 'bot'));
+  }
+
+  document.getElementById('titleModal').classList.remove('active');
+  document.getElementById('gameOverModal').classList.remove('active');
+
+  if (gameLoopTimer) clearInterval(gameLoopTimer);
+  gameLoopTimer = setInterval(gameTick, 1000 / 60);
+}
+
+function createPlayer(id, name, spawnX, spawnZ, skinObj, trailObj, isHuman, botType) {
+  const mesh = create3DSkinMesh(skinObj);
+  mesh.position.set(spawnX, 0, spawnZ);
+  scene.add(mesh);
+
+  const basePolygon = [];
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    basePolygon.push({ x: spawnX + Math.cos(angle) * SPAWN_SAFE_RADIUS, z: spawnZ + Math.sin(angle) * SPAWN_SAFE_RADIUS });
+  }
+
+  const p = {
+    id, name, x: spawnX, z: spawnZ, angle: 0,
+    skinObj, trailObj, isHuman, botType, alive: true,
+    territory: basePolygon, trail: [], outside: false,
+    kills: 0, areaPct: 0, maxAreaPct: 0, mesh,
+    territoryMesh: null, trailMesh: null
+  };
+
+  updateTerritoryMesh(p);
+  return p;
+}
+
+// --- CONTROLS ---
+let mousePos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+window.addEventListener('pointermove', (e) => { mousePos.x = e.clientX; mousePos.y = e.clientY; });
+
+let keys = {};
+window.addEventListener('keydown', (e) => keys[e.key] = true);
+window.addEventListener('keyup', (e) => keys[e.key] = false);
+
+function findValidOffScreenBotSpawn() {
+  const human = players[0];
+  const camX = human ? human.x : 0;
+  const camZ = human ? human.z : 0;
+  const offScreenRadiusMin = 900;
+
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = offScreenRadiusMin + Math.random() * 1000;
+    const candidateX = camX + Math.cos(angle) * dist;
+    const candidateZ = camZ + Math.sin(angle) * dist;
+
+    if (Math.hypot(candidateX, candidateZ) > ARENA_RADIUS - 150) continue;
+
+    let inAnyTerritory = false;
+    for (let p of players) {
+      if (p.alive && isPointInPolygon({ x: candidateX, z: candidateZ }, p.territory)) {
+        inAnyTerritory = true;
+        break;
+      }
+    }
+
+    if (!inAnyTerritory) {
+      return { x: candidateX, z: candidateZ };
+    }
+  }
+
+  return null;
+}
+
+// --- MAIN LOOP ---
+function gameTick() {
+  const human = players[0];
+
+  players.forEach(p => {
+    if (!p.alive) return;
+
+    if (p.isHuman) {
+      if (keys['a'] || keys['A'] || keys['ArrowLeft']) p.angle -= 0.08;
+      if (keys['d'] || keys['D'] || keys['ArrowRight']) p.angle += 0.08;
+      if (!keys['a'] && !keys['A'] && !keys['ArrowLeft'] && !keys['d'] && !keys['D'] && !keys['ArrowRight']) {
+        p.angle = Math.atan2(mousePos.y - window.innerHeight / 2, mousePos.x - window.innerWidth / 2);
+      }
+    } else {
+      if (Math.random() < 0.03) p.angle += (Math.random() - 0.5) * 1.5;
+    }
+
+    let nextX = p.x + Math.cos(p.angle) * PLAYER_SPEED;
+    let nextZ = p.z + Math.sin(p.angle) * PLAYER_SPEED;
+
+    const distFromCenter = Math.hypot(nextX, nextZ);
+    const maxRadius = ARENA_RADIUS - 15;
+    if (distFromCenter > maxRadius) {
+      p.x = (nextX / distFromCenter) * maxRadius;
+      p.z = (nextZ / distFromCenter) * maxRadius;
+    } else {
+      p.x = nextX;
+      p.z = nextZ;
+    }
+
+    p.mesh.position.set(p.x, 0, p.z);
+    p.mesh.rotation.y = -p.angle;
+
+    const inside = isPointInPolygon({ x: p.x, z: p.z }, p.territory);
+
+    if (!inside) {
+      p.outside = true;
+      p.trail.push({ x: p.x, z: p.z });
+      updateTrailMesh(p);
+
+      if (p.trail.length > 40 && isPointNearPath({ x: p.x, z: p.z }, p.trail.slice(0, -35), 8)) {
+        eliminatePlayer(p, null);
+        return;
+      }
+    } else if (p.outside && inside) {
+      p.outside = false;
+      captureTerritory(p);
+    }
+
+    players.forEach(enemy => {
+      if (!enemy.alive || enemy.id === p.id) return;
+      if (enemy.trail.length > 2 && isPointNearPath({ x: p.x, z: p.z }, enemy.trail, 12)) {
+        p.kills++;
+        eliminatePlayer(enemy, p);
+      }
+    });
+  });
+
+  const activePlayers = players.filter(p => p.alive);
+  if (human && human.alive && activePlayers.length === 1) {
+    triggerVictory(human);
+    return;
+  }
+
+  let leader = null;
+  let maxCover = -1;
+  players.forEach(p => {
+    if (p.alive && p.areaPct > maxCover) {
+      maxCover = p.areaPct;
+      leader = p;
+    }
+  });
+
+  if (leader) {
+    crownGroup.visible = true;
+    crownGroup.position.set(leader.x, 35, leader.z);
+    crownGroup.rotation.y += 0.02;
+  } else {
+    crownGroup.visible = false;
+  }
+
+  if (human && human.alive) {
+    camera.position.x += (human.x - camera.position.x) * 0.1;
+    camera.position.z += (human.z + 600 - camera.position.z) * 0.1;
+    camera.lookAt(human.x, 0, human.z);
+  }
+
+  recalculateTerritories();
+  renderer.render(scene, camera);
+  renderMinimap();
+  updateUI();
+}
+
+function updateTerritoryMesh(p) {
+  if (p.territoryMesh) scene.remove(p.territoryMesh);
+  if (p.territory.length < 3) return;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(p.territory[0].x, p.territory[0].z);
+  for (let i = 1; i < p.territory.length; i++) shape.lineTo(p.territory[i].x, p.territory[i].z);
+
+  const geo = new THREE.ShapeGeometry(shape);
+  const mat = new THREE.MeshBasicMaterial({ color: p.skinObj.color || 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+
+  p.territoryMesh = new THREE.Mesh(geo, mat);
+  p.territoryMesh.rotation.x = Math.PI / 2;
+  p.territoryMesh.position.y = 1;
+  scene.add(p.territoryMesh);
+}
+
+function updateTrailMesh(p) {
+  if (p.trailMesh) scene.remove(p.trailMesh);
+  if (p.trail.length < 2) return;
+
+  const points = p.trail.map(pt => new THREE.Vector3(pt.x, 3, pt.z));
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, p.trail.length, 5, 8, false);
+  
+  let mat;
+  if (p.trailObj && p.trailObj.texture) {
+    mat = new THREE.MeshStandardMaterial({ map: p.trailObj.texture, roughness: 0.2 });
+  } else {
+    const trailColor = (p.trailObj && p.trailObj.color) || p.skinObj.color || 0x38bdf8;
+    mat = new THREE.MeshBasicMaterial({ color: trailColor });
+  }
+
+  p.trailMesh = new THREE.Mesh(geo, mat);
+  scene.add(p.trailMesh);
+}
+
+function getPolygonArea(poly) {
+  let area = 0;
+  for (let i = 0, l = poly.length; i < l; i++) {
+    const next = (i + 1) % l;
+    area += (poly[i].x * poly[next].z) - (poly[next].x * poly[i].z);
+  }
+  return Math.abs(area * 0.5);
+}
+
+function getPerimeterArc(poly, fromIdx, toIdx) {
+  const arc = [];
+  let curr = fromIdx;
+  while (curr !== toIdx) {
+    arc.push(poly[curr]);
+    curr = (curr + 1) % poly.length;
+  }
+  arc.push(poly[toIdx]);
+  return arc;
+}
+
+function captureTerritory(p) {
+  if (p.trail.length < 3) { 
+    p.trail = []; 
+    if (p.trailMesh) scene.remove(p.trailMesh); 
+    return; 
+  }
+
+  const startPt = p.trail[0];
+  const endPt = p.trail[p.trail.length - 1];
+
+  let startIdx = 0;
+  let endIdx = 0;
+  let minDistStart = Infinity;
+  let minDistEnd = Infinity;
+
+  for (let i = 0; i < p.territory.length; i++) {
+    const dStart = Math.hypot(p.territory[i].x - startPt.x, p.territory[i].z - startPt.z);
+    const dEnd = Math.hypot(p.territory[i].x - endPt.x, p.territory[i].z - endPt.z);
+
+    if (dStart < minDistStart) { minDistStart = dStart; startIdx = i; }
+    if (dEnd < minDistEnd) { minDistEnd = dEnd; endIdx = i; }
+  }
+
+  if (startIdx === endIdx) {
+    p.trail = [];
+    if (p.trailMesh) scene.remove(p.trailMesh);
+    return;
+  }
+
+  const candidate1 = [...getPerimeterArc(p.territory, endIdx, startIdx), ...p.trail];
+  const candidate2 = [...getPerimeterArc(p.territory, startIdx, endIdx), ...[...p.trail].reverse()];
+
+  const area1 = getPolygonArea(candidate1);
+  const area2 = getPolygonArea(candidate2);
+
+  p.territory = simplifyPath(area1 > area2 ? candidate1 : candidate2, 14);
+  p.trail = [];
+  if (p.trailMesh) scene.remove(p.trailMesh);
+  updateTerritoryMesh(p);
+}
+
+function isPointInPolygon(pt, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, zi = poly[i].z;
+    const xj = poly[j].x, zj = poly[j].z;
+    const intersect = ((zi > pt.z) !== (zj > pt.z)) && (pt.x < (xj - xi) * (pt.z - zi) / (zj - zi) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function isPointNearPath(pt, path, maxDist) {
+  for (let i = 0; i < path.length; i++) {
+    if (Math.hypot(path[i].x - pt.x, path[i].z - pt.z) < maxDist) return true;
+  }
+  return false;
+}
+
+function simplifyPath(points, minDistance) {
+  if (points.length <= 2) return points;
+  const res = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const prev = res[res.length - 1];
+    if (Math.hypot(points[i].x - prev.x, points[i].z - prev.z) > minDistance) res.push(points[i]);
+  }
+  return res;
+}
+
+function recalculateTerritories() {
+  const totalArea = Math.PI * ARENA_RADIUS * ARENA_RADIUS;
+  players.forEach(p => {
+    if (p.alive) {
+      let area = getPolygonArea(p.territory);
+      p.areaPct = (area / totalArea) * 100;
+      if (p.areaPct > p.maxAreaPct) p.maxAreaPct = p.areaPct;
+    }
+  });
+}
+
+function triggerVictory(p) {
+  clearInterval(gameLoopTimer);
+  const killEarned = p.kills * 5;
+  const territoryEarned = Math.floor(p.maxAreaPct * 2);
+  const totalEarned = killEarned + territoryEarned + 50;
+
+  playerStats.diamonds += totalEarned;
+  if (p.maxAreaPct > playerStats.maxScore) playerStats.maxScore = p.maxAreaPct;
+  playerStats.totalKills += p.kills;
+  saveStats();
+
+  const titleElem = document.getElementById('modal-title');
+  titleElem.textContent = 'YOU WIN! 🎉';
+  titleElem.style.color = '#38bdf8';
+
+  document.getElementById('final-score').textContent = `${p.maxAreaPct.toFixed(1)}%`;
+  document.getElementById('final-kills').textContent = p.kills;
+  document.getElementById('earned-kill-diamonds').textContent = killEarned;
+  document.getElementById('earned-diamonds').textContent = totalEarned;
+  document.getElementById('gameOverModal').classList.add('active');
+}
+
+function eliminatePlayer(p, killer) {
+  p.alive = false;
+  scene.remove(p.mesh);
+  if (p.territoryMesh) scene.remove(p.territoryMesh);
+  if (p.trailMesh) scene.remove(p.trailMesh);
+
+  if (p.isHuman) {
+    clearInterval(gameLoopTimer);
+    const killEarned = p.kills * 5;
+    const territoryEarned = Math.floor(p.maxAreaPct * 2);
+    const totalEarned = killEarned + territoryEarned;
+
+    playerStats.diamonds += totalEarned;
+    if (p.maxAreaPct > playerStats.maxScore) playerStats.maxScore = p.maxAreaPct;
+    playerStats.totalKills += p.kills;
+    saveStats();
+
+    const titleElem = document.getElementById('modal-title');
+    titleElem.textContent = killer ? `ELIMINATED BY ${killer.name.toUpperCase()}!` : 'CRASHED!';
+    titleElem.style.color = '#ef4444';
+
+    document.getElementById('final-score').textContent = `${p.maxAreaPct.toFixed(1)}%`;
+    document.getElementById('final-kills').textContent = p.kills;
+    document.getElementById('earned-kill-diamonds').textContent = killEarned;
+    document.getElementById('earned-diamonds').textContent = totalEarned;
+    document.getElementById('gameOverModal').classList.add('active');
+  } else {
+    const spot = findValidOffScreenBotSpawn();
+    if (spot) {
+      setTimeout(() => {
+        botIdCounter++;
+        const botColors = [0xef4444, 0x22c55e, 0xeab308, 0xa855f7, 0x14b8a6, 0xf97316];
+        const randomColor = botColors[Math.floor(Math.random() * botColors.length)];
+        const botSkin = { color: randomColor, type: 'cube', rarity: RARITY.COMMON };
+        players.push(createPlayer(botIdCounter, `Bot ${botIdCounter}`, spot.x, spot.z, botSkin, ALL_TRAILS[0], false, 'bot'));
+      }, 3000);
+    }
+  }
+}
+
+// Minimap
+const miniCanvas = document.getElementById('minimap');
+const miniCtx = miniCanvas.getContext('2d');
+
+function renderMinimap() {
+  miniCtx.clearRect(0, 0, 140, 140);
+  const scale = 60 / ARENA_RADIUS;
+  miniCtx.save();
+  miniCtx.translate(70, 70);
+
+  miniCtx.beginPath();
+  miniCtx.arc(0, 0, 60, 0, Math.PI * 2);
+  miniCtx.fillStyle = '#0b0f19';
+  miniCtx.fill();
+  miniCtx.strokeStyle = '#38bdf8';
+  miniCtx.stroke();
+
+  players.forEach(p => {
+    if (!p.alive || p.territory.length < 3) return;
+    miniCtx.fillStyle = p.skinObj.color ? '#' + p.skinObj.color.toString(16).padStart(6, '0') : '#38bdf8';
+    miniCtx.globalAlpha = 0.5;
+    miniCtx.beginPath();
+    miniCtx.moveTo(p.territory[0].x * scale, p.territory[0].z * scale);
+    for (let i = 1; i < p.territory.length; i++) miniCtx.lineTo(p.territory[i].x * scale, p.territory[i].z * scale);
+    miniCtx.closePath();
+    miniCtx.fill();
+  });
+
+  miniCtx.globalAlpha = 1.0;
+  players.forEach(p => {
+    if (!p.alive) return;
+    miniCtx.fillStyle = p.skinObj.color ? '#' + p.skinObj.color.toString(16).padStart(6, '0') : '#38bdf8';
+    miniCtx.beginPath();
+    miniCtx.arc(p.x * scale, p.z * scale, p.isHuman ? 4 : 2.5, 0, Math.PI * 2);
+    miniCtx.fill();
+  });
+  miniCtx.restore();
+}
+
+function updateUI() {
+  const human = players[0];
+  if (human) {
+    document.getElementById('ui-coverage').textContent = `${human.areaPct.toFixed(1)}%`;
+    document.getElementById('ui-kills').textContent = human.kills;
+  }
+
+  const ranked = [...players].sort((a, b) => b.areaPct - a.areaPct);
+  const lbContainer = document.getElementById('lb-entries');
+  lbContainer.innerHTML = '';
+  ranked.forEach((p, rank) => {
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    const hex = p.skinObj.color ? '#' + p.skinObj.color.toString(16).padStart(6, '0') : '#38bdf8';
+    row.style.color = p.alive ? hex : '#64748b';
+    row.innerHTML = `<span>${rank === 0 ? '👑 ' : ''}${rank + 1}. ${p.name}</span><span>${p.areaPct.toFixed(1)}%</span>`;
+    lbContainer.appendChild(row);
+  });
+}
+
+function openTitleMenu() {
+  document.getElementById('gameOverModal').classList.remove('active');
+  document.getElementById('titleModal').classList.add('active');
+  renderShopGrid();
+}
+
+renderShopGrid();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Triangular Movement Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="introOverlay">
+    <video id="introVideo" src="assets/Triangular Movement Game Intro.mp4" playsinline></video>
+    <div id="skipHint">Press any key to skip</div>
+  </div>
+
+  <div id="menuOverlay">
+    <div id="menuBox">
+      <div class="menu-scanline"></div>
+      <div class="menu-title-block">
+        <div class="menu-tag">// V13 GAMES</div>
+        <div class="menu-title">TRIANGULAR<br>MOVEMENT<br>GAME</div>
+      </div>
+
+      <div id="menuControls" class="menuRow"></div>
+      <div id="menuExtra" class="menuRow"></div>
+      <div id="trackSelect" class="menuRow"></div>
+      <div id="menuActions" class="menuRow"></div>
+      <div id="menuStatus" class="menu-status"></div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-time" id="hudTime">0.00s</div>
+    <div class="hud-lap" id="hudLap">LAP 1 / 3</div>
+    <div class="hud-pos" id="hudBest">BEST: --</div>
+    <div class="hud-pos" id="hudPos">POS: P1</div>
+  </div>
+
+  <div id="leaderboard">
+    <div class="lb-title">STANDINGS</div>
+    <div id="lbRows"></div>
+  </div>
+
+  <div id="speedBar">
+    <div id="speedVal" class="speed-val">0</div>
+    <div class="speed-unit">KM/H</div>
+    <div class="speed-track"><div id="speedFill" class="speed-fill"></div></div>
+  </div>
+
+  <div id="minimapWrap">
+    <canvas id="minimapCanvas" width="160" height="110"></canvas>
+  </div>
+
+  <div id="grassIndicator">OFF ROAD - SLOWED</div>
+  <div id="wrongWay">⚠ WRONG WAY</div>
+  <div id="countdown"></div>
+
+  <div id="raceEndOverlay" class="hidden">
+    <div id="raceEndBox">
+      <div class="re-tag">RACE COMPLETE</div>
+      <div id="raceEndTitle" class="re-title">YOU WIN!</div>
+      <div id="raceEndStats" class="re-stats"></div>
+      <div class="re-buttons">
+        <button class="menuButton accent" id="btnRetry">RETRY</button>
+        <button class="menuButton" id="btnMenu">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+  <audio id="bgMusic" src="assets/bg.mp3" loop></audio>
+
+  <script src="game.js"></script>
+</body>
+</html>

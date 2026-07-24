@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>flying yellow potato</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    background: #09131e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .canvas-container {
+    position: relative;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    border-radius: 12px;
+    overflow: hidden;
+    width: 95vw;
+    max-width: 450px;
+    height: 90vh;
+    max-height: 700px;
+  }
+
+  canvas {
+    background: #70c5ce;
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas-container" id="container">
+  <canvas id="game"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const container = document.getElementById('container');
+const ctx = canvas.getContext('2d');
+
+// Game Scale & Resolution Settings
+let GAME_WIDTH = 450;
+let GAME_HEIGHT = 700;
+
+function resizeCanvas() {
+  const rect = container.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  GAME_WIDTH = canvas.width;
+  GAME_HEIGHT = canvas.height;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// Game Constants
+const GROUND_HEIGHT = 70;
+const GRAVITY = 0.46;
+const FLAP_POWER = -8.0;
+const PIPE_SPEED = 2.5;
+const PIPE_SPAWN_INTERVAL = 95;
+const PIPE_SPACING = 140; // Balanced gap for resized bird
+const PIPE_WIDTH = 62;
+const GET_READY_DURATION = 30;
+
+// Game States
+const STATES = { GET_READY: 0, PLAYING: 1, GAMEOVER: 2 };
+let currentState = STATES.GET_READY;
+
+// Game Variables
+let frame = 0;
+let score = 0;
+let highScore = localStorage.getItem('fb_highscore') || 0;
+let groundOffset = 0;
+let getReadyTimer = GET_READY_DURATION;
+
+// Scaled Bird (44px x 30px for better visibility)
+let bird = {
+  x: 80,
+  y: 250,
+  w: 44, 
+  h: 30, 
+  vy: 0,
+  rotation: 0
+};
+
+let pipes = [];
+
+// Asset Management
+const assets = { bird: false, flapSound: false, hitSound: false };
+
+const birdImg = new Image();
+birdImg.onload = () => { assets.bird = true; };
+birdImg.src = 'assets/bird.png';
+
+const flapAudio = new Audio('assets/sfx_wing.wav');
+flapAudio.oncanplaythrough = () => { assets.flapSound = true; };
+
+const hitAudio = new Audio('assets/sfx_hit.wav');
+hitAudio.oncanplaythrough = () => { assets.hitSound = true; };
+
+// Audio Synth Fallback (Web Audio API)
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+  if (type === 'flap' && assets.flapSound) {
+    const sound = flapAudio.cloneNode();
+    sound.play().catch(() => playSynth(type));
+    return;
+  }
+  if (type === 'hit' && assets.hitSound) {
+    hitAudio.currentTime = 0;
+    hitAudio.play().catch(() => playSynth(type));
+    return;
+  }
+  playSynth(type);
+}
+
+function playSynth(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  const now = audioCtx.currentTime;
+
+  if (type === 'flap') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(380, now);
+    osc.frequency.exponentialRampToValueAtTime(750, now + 0.08);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } else if (type === 'score') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(659.25, now + 0.08);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+    osc.start(now);
+    osc.stop(now + 0.22);
+  } else if (type === 'hit') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.18);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+}
+
+// Logic Functions
+function resetGame() {
+  bird.y = GAME_HEIGHT / 2 - 20;
+  bird.vy = 0;
+  bird.rotation = 0;
+  pipes = [];
+  score = 0;
+  frame = 0;
+  getReadyTimer = GET_READY_DURATION;
+  currentState = STATES.GET_READY;
+}
+
+function spawnPipe() {
+  const minH = 50;
+  const maxH = GAME_HEIGHT - GROUND_HEIGHT - PIPE_SPACING - minH;
+  const h = Math.floor(minH + Math.random() * (maxH - minH));
+  pipes.push({ x: GAME_WIDTH, h, scored: false });
+}
+
+function handleInput() {
+  if (currentState === STATES.GET_READY) {
+    currentState = STATES.PLAYING;
+    bird.vy = FLAP_POWER;
+    playSound('flap');
+  } else if (currentState === STATES.PLAYING) {
+    bird.vy = FLAP_POWER;
+    playSound('flap');
+  } else if (currentState === STATES.GAMEOVER) {
+    resetGame();
+  }
+}
+
+function killBird() {
+  if (currentState === STATES.GAMEOVER) return;
+  currentState = STATES.GAMEOVER;
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem('fb_highscore', highScore);
+  }
+  playSound('hit');
+}
+
+function update() {
+  if (currentState !== STATES.GAMEOVER) {
+    groundOffset = (groundOffset + PIPE_SPEED) % 18;
+  }
+
+  if (currentState === STATES.GET_READY) {
+    bird.y = (GAME_HEIGHT / 2 - 20) + Math.sin(frame * 0.1) * 4;
+    bird.rotation = 0;
+    if (getReadyTimer > 0) {
+      getReadyTimer--;
+    }
+    return;
+  }
+
+  if (currentState === STATES.PLAYING) {
+    bird.vy += GRAVITY;
+    bird.y += bird.vy;
+
+    if (bird.vy < 0) {
+      bird.rotation = Math.max(-0.4, bird.rotation - 0.12);
+    } else {
+      bird.rotation = Math.min(Math.PI / 2, bird.rotation + 0.08);
+    }
+
+    pipes.forEach(p => p.x -= PIPE_SPEED);
+
+    if (frame % PIPE_SPAWN_INTERVAL === 0) {
+      spawnPipe();
+    }
+
+    pipes = pipes.filter(p => {
+      if (!p.scored && p.x + PIPE_WIDTH < bird.x) {
+        p.scored = true;
+        score++;
+        playSound('score');
+      }
+      return p.x + PIPE_WIDTH > -10;
+    });
+
+    // Precise hitbox padding relative to 44x30 bird size
+    const hitX = bird.x + 5;
+    const hitY = bird.y + 4;
+    const hitW = bird.w - 10;
+    const hitH = bird.h - 8;
+
+    pipes.forEach(p => {
+      const topPipeBottom = p.h;
+      const bottomPipeTop = p.h + PIPE_SPACING;
+
+      if (hitX + hitW > p.x && hitX < p.x + PIPE_WIDTH) {
+        if (hitY < topPipeBottom || hitY + hitH > bottomPipeTop) {
+          killBird();
+        }
+      }
+    });
+
+    if (hitY + hitH >= GAME_HEIGHT - GROUND_HEIGHT || hitY <= 0) {
+      killBird();
+    }
+  } else if (currentState === STATES.GAMEOVER) {
+    if (bird.y + bird.h < GAME_HEIGHT - GROUND_HEIGHT) {
+      bird.vy += GRAVITY;
+      bird.y += bird.vy;
+      bird.rotation = Math.min(Math.PI / 2, bird.rotation + 0.1);
+    }
+  }
+}
+
+// Rendering Functions
+function drawBackground() {
+  ctx.fillStyle = '#70c5ce';
+  ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.beginPath();
+  ctx.arc(80, GAME_HEIGHT - 200, 36, 0, Math.PI * 2);
+  ctx.arc(118, GAME_HEIGHT - 215, 46, 0, Math.PI * 2);
+  ctx.arc(160, GAME_HEIGHT - 200, 36, 0, Math.PI * 2);
+
+  ctx.arc(GAME_WIDTH - 120, GAME_HEIGHT - 260, 30, 0, Math.PI * 2);
+  ctx.arc(GAME_WIDTH - 80, GAME_HEIGHT - 275, 40, 0, Math.PI * 2);
+  ctx.arc(GAME_WIDTH - 40, GAME_HEIGHT - 260, 30, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawPipes() {
+  pipes.forEach(p => {
+    const bottomPipeY = p.h + PIPE_SPACING;
+    const bottomPipeH = GAME_HEIGHT - GROUND_HEIGHT - bottomPipeY;
+
+    const pipeGrad = ctx.createLinearGradient(p.x, 0, p.x + PIPE_WIDTH, 0);
+    pipeGrad.addColorStop(0, '#53a018');
+    pipeGrad.addColorStop(0.3, '#73bf2e');
+    pipeGrad.addColorStop(0.8, '#73bf2e');
+    pipeGrad.addColorStop(1, '#3b720e');
+
+    ctx.fillStyle = pipeGrad;
+    ctx.fillRect(p.x, 0, PIPE_WIDTH, p.h);
+    ctx.fillRect(p.x, bottomPipeY, PIPE_WIDTH, bottomPipeH);
+
+    ctx.fillStyle = '#73bf2e';
+    ctx.fillRect(p.x - 3, p.h - 20, PIPE_WIDTH + 6, 20);
+    ctx.fillRect(p.x - 3, bottomPipeY, PIPE_WIDTH + 6, 20);
+
+    ctx.strokeStyle = '#2e520a';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(p.x, 0, PIPE_WIDTH, p.h);
+    ctx.strokeRect(p.x, bottomPipeY, PIPE_WIDTH, bottomPipeH);
+    ctx.strokeRect(p.x - 3, p.h - 20, PIPE_WIDTH + 6, 20);
+    ctx.strokeRect(p.x - 3, bottomPipeY, PIPE_WIDTH + 6, 20);
+  });
+}
+
+function drawGround() {
+  const gY = GAME_HEIGHT - GROUND_HEIGHT;
+
+  ctx.fillStyle = '#ded895';
+  ctx.fillRect(0, gY, GAME_WIDTH, GROUND_HEIGHT);
+
+  ctx.fillStyle = '#73bf2e';
+  ctx.fillRect(0, gY, GAME_WIDTH, 14);
+  ctx.fillStyle = '#53a018';
+  ctx.fillRect(0, gY + 14, GAME_WIDTH, 4);
+
+  ctx.strokeStyle = '#c2ba70';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let x = -18; x < GAME_WIDTH + 18; x += 18) {
+    ctx.moveTo(x - groundOffset, gY + 18);
+    ctx.lineTo(x - groundOffset - 8, gY + GROUND_HEIGHT);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = '#2e520a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, gY);
+  ctx.lineTo(GAME_WIDTH, gY);
+  ctx.stroke();
+}
+
+function drawBird() {
+  ctx.save();
+  ctx.translate(bird.x + bird.w / 2, bird.y + bird.h / 2);
+  ctx.rotate(bird.rotation);
+
+  if (assets.bird) {
+    ctx.drawImage(birdImg, -bird.w / 2, -bird.h / 2, bird.w, bird.h);
+  } else {
+    // Dynamic canvas fallback tailored to 44x30 bird scale
+    const wingY = Math.sin(frame * 0.4) * 4;
+
+    // Body
+    ctx.fillStyle = '#f7d02c';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, bird.w / 2, bird.h / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d4a017';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Eye
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(8, -5, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(10, -5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wing
+    ctx.fillStyle = '#e2b012';
+    ctx.beginPath();
+    ctx.ellipse(-7, 2 + wingY, 8, 5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Beak
+    ctx.fillStyle = '#e74c3c';
+    ctx.beginPath();
+    ctx.arc(11, 2, 6, -0.2, Math.PI / 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawUI() {
+  ctx.textAlign = 'center';
+
+  if (currentState === STATES.GET_READY) {
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 5;
+    ctx.font = 'bold 28px sans-serif';
+    ctx.strokeText('GET READY', GAME_WIDTH / 2, GAME_HEIGHT / 3);
+    ctx.fillText('GET READY', GAME_WIDTH / 2, GAME_HEIGHT / 3);
+
+    ctx.font = '15px sans-serif';
+    ctx.lineWidth = 4;
+    ctx.strokeText('Tap, Click, or press Space to Flap', GAME_WIDTH / 2, GAME_HEIGHT / 3 + 120);
+    ctx.fillText('Tap, Click, or press Space to Flap', GAME_WIDTH / 2, GAME_HEIGHT / 3 + 120);
+  } else if (currentState === STATES.PLAYING) {
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 6;
+    ctx.font = 'bold 44px sans-serif';
+    ctx.strokeText(score, GAME_WIDTH / 2, 70);
+    ctx.fillText(score, GAME_WIDTH / 2, 70);
+  } else if (currentState === STATES.GAMEOVER) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    const boxW = 280;
+    const boxH = 160;
+    const boxX = (GAME_WIDTH - boxW) / 2;
+    const boxY = GAME_HEIGHT / 3;
+
+    ctx.fillStyle = '#ded895';
+    ctx.strokeStyle = '#e06010';
+    ctx.lineWidth = 5;
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    ctx.fillStyle = '#e06010';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('GAME OVER', GAME_WIDTH / 2, boxY + 40);
+
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(`Score: ${score}`, GAME_WIDTH / 2, boxY + 82);
+    ctx.fillText(`Best: ${highScore}`, GAME_WIDTH / 2, boxY + 112);
+
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    ctx.font = '15px sans-serif';
+    ctx.strokeText('Click or Press Space to Restart', GAME_WIDTH / 2, boxY + boxH + 40);
+    ctx.fillText('Click or Press Space to Restart', GAME_WIDTH / 2, boxY + boxH + 40);
+  }
+}
+
+function draw() {
+  drawBackground();
+  drawPipes();
+  drawGround();
+  drawBird();
+  drawUI();
+}
+
+function loop() {
+  update();
+  draw();
+  frame++;
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('click', handleInput);
+window.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  handleInput();
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    handleInput();
+  }
+});
+
+resetGame();
+loop();
+</script>
+</body>
+</html>

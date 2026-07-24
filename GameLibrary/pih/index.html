@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PIH: The Reckoning</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #000;
+  color: #fff;
+  font-family: 'Share Tech Mono', monospace;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#titleScreen, #winScreen, #loseScreen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  z-index: 100;
+  gap: 16px;
+  text-align: center;
+  padding: 20px;
+}
+
+#titleScreen h1 {
+  font-family: 'Russo One', sans-serif;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  background: linear-gradient(135deg, #ff6600, #ffcc00, #ff3300);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px #ff6600);
+  animation: flicker 3s infinite;
+}
+
+@keyframes flicker {
+  0%,95%,100% { opacity: 1; }
+  96% { opacity: 0.7; }
+  97% { opacity: 1; }
+  98% { opacity: 0.4; }
+  99% { opacity: 1; }
+}
+
+.pih-title-img {
+  width: min(200px, 40vw);
+  animation: pihtitle 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 30px #ff6600);
+}
+@keyframes pihtitle {
+  0%,100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-15px) rotate(3deg); }
+}
+
+.subtitle { color: #ff9900; font-size: clamp(0.7rem, 2vw, 1rem); letter-spacing: 3px; text-transform: uppercase; }
+
+.btn {
+  background: linear-gradient(135deg, #ff6600, #cc3300);
+  border: 2px solid #ff9900;
+  color: #fff;
+  font-family: 'Russo One', sans-serif;
+  font-size: 1.2rem;
+  padding: 12px 32px;
+  cursor: pointer;
+  border-radius: 4px;
+  letter-spacing: 2px;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+.btn:hover { transform: scale(1.05); filter: brightness(1.2); }
+
+#gameWrap { position: relative; display: none; }
+canvas { display: block; background: #000; border: 1px solid #333; }
+
+#hud {
+  position: absolute; top: 0; left: 0; right: 0;
+  padding: 6px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0,0,0,0.7);
+  pointer-events: none;
+  font-size: 0.75rem;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hud-hp-bar { width: 120px; height: 10px; background: #333; border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+.hud-hp-fill { height: 100%; transition: width 0.1s; }
+.hp-player .hud-hp-fill { background: linear-gradient(90deg, #00ff88, #00ccff); }
+.hp-boss .hud-hp-fill { background: linear-gradient(90deg, #ff3300, #ff9900); }
+
+#phaseLabel {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  font-family: 'Russo One', sans-serif;
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  color: #ff9900;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  text-shadow: 0 0 20px #ff6600;
+  z-index: 10;
+}
+
+#winScreen h1 { font-family: 'Russo One'; font-size: 3rem; color: #ffcc00; }
+#loseScreen h1 { font-family: 'Russo One'; font-size: 3rem; color: #ff3300; }
+#winScreen, #loseScreen { display: none; }
+
+.controls-hint { font-size: 0.7rem; color: #555; margin-top: 8px; }
+
+/* MODE SELECT */
+#modeScreen {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: #000; z-index: 100; gap: 14px; text-align: center; padding: 20px;
+}
+#modeScreen h2 { font-family: 'Russo One', sans-serif; font-size: clamp(1.4rem, 4vw, 2.2rem); color: #ff9900; letter-spacing: 3px; }
+
+.mode-grid { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 780px; }
+.mode-card {
+  background: rgba(255,100,0,0.06); border: 2px solid rgba(255,100,0,0.25);
+  border-radius: 8px; padding: 18px 22px; width: 175px;
+  cursor: pointer; transition: all 0.15s; text-align: left;
+}
+.mode-card:hover, .mode-card.selected { border-color: #ff9900; background: rgba(255,150,0,0.12); transform: translateY(-2px); }
+.mode-card.selected { border-color: #ffcc00; box-shadow: 0 0 14px rgba(255,200,0,0.2); }
+.mode-card h3 { font-family: 'Russo One', sans-serif; font-size: 1rem; color: #ffcc00; margin-bottom: 6px; }
+.mode-card p { font-size: 0.72rem; color: #888; line-height: 1.5; }
+
+.diff-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.diff-btn {
+  background: rgba(0,0,0,0.5); border: 2px solid #333; color: #888;
+  font-family: 'Share Tech Mono', monospace; font-size: 0.85rem;
+  padding: 8px 18px; border-radius: 4px; cursor: pointer;
+  transition: all 0.15s; letter-spacing: 1px;
+}
+.diff-btn:hover { border-color: #ff9900; color: #ff9900; }
+.diff-btn.selected { border-color: #ffcc00; color: #ffcc00; background: rgba(255,200,0,0.08); }
+.diff-btn[data-diff="hard"] { border-color: #ff6600; color: #ff6600; }
+.diff-btn[data-diff="pih"] { border-color: #ff3300; color: #ff3300; animation: flicker 2s infinite; }
+.diff-btn[data-diff="custom"] { border-color: #00ccff; color: #00ccff; }
+.diff-btn[data-diff="hard"].selected { border-color: #ff6600; color: #ff6600; background: rgba(255,100,0,0.1); }
+.diff-btn[data-diff="pih"].selected { border-color: #ff0000; color: #ff0000; background: rgba(255,0,0,0.1); box-shadow: 0 0 12px rgba(255,0,0,0.3); }
+.diff-btn[data-diff="custom"].selected { border-color: #00ccff; color: #00ccff; background: rgba(0,200,255,0.08); }
+
+.section-label { font-size: 0.7rem; color: #555; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+
+#waveHud {
+  position: absolute; top: 36px; left: 0; right: 0;
+  text-align: center; font-family: 'Russo One', sans-serif;
+  font-size: 0.9rem; color: #ff9900; pointer-events: none; display: none;
+}
+#survivalTimer { position: absolute; bottom: 8px; right: 12px; font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; color: #ff6600; pointer-events: none; display: none; }
+
+/* SETTINGS */
+#settingsScreen {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.97); z-index: 200; gap: 0; padding: 20px; overflow-y: auto;
+}
+#settingsScreen h2 { font-family: 'Russo One', sans-serif; font-size: clamp(1.4rem, 4vw, 2rem); color: #ff9900; letter-spacing: 3px; margin-bottom: 16px; }
+.settings-grid { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 480px; }
+.settings-section { margin-top: 12px; margin-bottom: 2px; font-size: 0.65rem; color: #555; letter-spacing: 3px; text-transform: uppercase; }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(255,100,0,0.04); border: 1px solid rgba(255,100,0,0.12);
+  border-radius: 5px; padding: 10px 14px; gap: 12px;
+}
+.setting-row label { font-size: 0.8rem; color: #ccc; flex: 1; text-align: left; }
+.setting-row .setting-desc { font-size: 0.65rem; color: #444; flex: 1; text-align: left; margin-top: 2px; }
+.setting-left { display: flex; flex-direction: column; flex: 1; }
+.toggle { position: relative; width: 42px; height: 22px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: #222; border: 1px solid #444; border-radius: 22px; cursor: pointer; transition: 0.2s; }
+.toggle-slider:before { content: ''; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px; background: #555; border-radius: 50%; transition: 0.2s; }
+.toggle input:checked + .toggle-slider { background: rgba(255,100,0,0.2); border-color: #ff9900; }
+.toggle input:checked + .toggle-slider:before { transform: translateX(20px); background: #ff9900; }
+.setting-slider { -webkit-appearance: none; appearance: none; width: 110px; height: 4px; background: #333; border-radius: 2px; outline: none; flex-shrink: 0; }
+.setting-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #ff9900; cursor: pointer; border: 2px solid #ff6600; }
+.setting-val { font-size: 0.75rem; color: #ff9900; width: 30px; text-align: right; flex-shrink: 0; }
+.setting-select { background: #111; border: 1px solid #444; color: #ccc; font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; padding: 4px 8px; border-radius: 3px; cursor: pointer; outline: none; }
+.setting-select:focus { border-color: #ff9900; }
+.keybind-display { background: #111; border: 1px solid #333; border-radius: 3px; padding: 3px 8px; font-size: 0.75rem; color: #888; min-width: 60px; text-align: center; cursor: pointer; transition: all 0.15s; }
+.keybind-display:hover { border-color: #ff9900; color: #ff9900; }
+.keybind-display.listening { border-color: #ffcc00; color: #ffcc00; animation: flicker 0.5s infinite; }
+.settings-btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+
+/* CUSTOM DIFFICULTY SCREEN */
+#customDiffScreen {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.97); z-index: 150; gap: 0; padding: 20px; overflow-y: auto;
+}
+#customDiffScreen h2 { font-family: 'Russo One', sans-serif; font-size: clamp(1.2rem, 4vw, 1.8rem); color: #00ccff; letter-spacing: 3px; margin-bottom: 12px; }
+.custom-grid { display: flex; flex-direction: column; gap: 5px; width: 100%; max-width: 500px; }
+.custom-section { margin-top: 10px; margin-bottom: 2px; font-size: 0.65rem; color: #555; letter-spacing: 3px; text-transform: uppercase; }
+.custom-row { display: flex; align-items: center; justify-content: space-between; background: rgba(0,200,255,0.04); border: 1px solid rgba(0,200,255,0.12); border-radius: 5px; padding: 9px 14px; gap: 12px; }
+.custom-row label { font-size: 0.8rem; color: #ccc; flex: 1; }
+.custom-slider { -webkit-appearance: none; appearance: none; width: 120px; height: 4px; background: #333; border-radius: 2px; outline: none; flex-shrink: 0; }
+.custom-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #00ccff; cursor: pointer; border: 2px solid #0099cc; }
+.custom-val { font-size: 0.75rem; color: #00ccff; width: 40px; text-align: right; flex-shrink: 0; }
+
+/* CARD CHOICE SCREEN */
+#cardScreen {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.92); z-index: 300; gap: 16px; padding: 20px;
+}
+#cardScreen h2 { font-family: 'Russo One', sans-serif; font-size: clamp(1.2rem, 3vw, 1.8rem); color: #ffcc00; letter-spacing: 3px; text-align: center; }
+#cardScreen p { font-size: 0.8rem; color: #888; text-align: center; }
+.card-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 800px; }
+
+@keyframes cardSlideUp {
+  from { opacity: 0; transform: translateY(60px) rotateY(90deg); }
+  to   { opacity: 1; transform: translateY(0)   rotateY(0deg); }
+}
+
+.upgrade-card {
+  border-radius: 10px; padding: 20px 18px; width: 175px; min-height: 170px;
+  cursor: pointer; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  perspective: 600px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.upgrade-card.revealed {
+  animation: cardSlideUp 0.35s cubic-bezier(0.22,1,0.36,1) forwards;
+  pointer-events: all;
+}
+.upgrade-card.revealed:hover { transform: translateY(-5px) scale(1.04) !important; }
+
+/* rarity: common — grey-orange */
+.upgrade-card.rarity-common { background: rgba(180,120,60,0.08); border: 2px solid rgba(200,140,80,0.35); }
+.upgrade-card.rarity-common:hover { border-color: #d4a060; background: rgba(200,140,80,0.14); box-shadow: 0 0 16px rgba(200,140,80,0.2); }
+.upgrade-card.rarity-common .card-name { color: #d4a060; }
+.upgrade-card.rarity-common .card-tag { color: #7a5a30; }
+
+/* rarity: rare — blue */
+.upgrade-card.rarity-rare { background: rgba(60,120,255,0.07); border: 2px solid rgba(80,140,255,0.4); }
+.upgrade-card.rarity-rare:hover { border-color: #5588ff; background: rgba(80,140,255,0.14); box-shadow: 0 0 16px rgba(80,140,255,0.25); }
+.upgrade-card.rarity-rare .card-name { color: #7aacff; }
+.upgrade-card.rarity-rare .card-tag { color: #3355aa; }
+
+/* rarity: epic — purple */
+.upgrade-card.rarity-epic { background: rgba(160,60,255,0.07); border: 2px solid rgba(180,80,255,0.4); }
+.upgrade-card.rarity-epic:hover { border-color: #cc66ff; background: rgba(180,80,255,0.14); box-shadow: 0 0 18px rgba(180,80,255,0.3); }
+.upgrade-card.rarity-epic .card-name { color: #cc77ff; }
+.upgrade-card.rarity-epic .card-tag { color: #7733aa; }
+
+/* permanent — green */
+.upgrade-card.permanent { background: rgba(0,255,150,0.05); border: 2px solid rgba(0,255,150,0.35); }
+.upgrade-card.permanent:hover { border-color: #00ff99; background: rgba(0,255,150,0.12); box-shadow: 0 0 20px rgba(0,255,150,0.2); }
+.upgrade-card.permanent .card-name { color: #00ff99; }
+.upgrade-card.permanent .card-tag { color: #00aa66; }
+
+.card-icon { font-size: 2.2rem; }
+.card-name { font-family: 'Russo One', sans-serif; font-size: 0.9rem; }
+.card-desc { font-size: 0.7rem; color: #888; line-height: 1.4; }
+.card-tag { font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase; }
+
+/* PERMANENT UPGRADES DISPLAY */
+#permUpgradesHud {
+  position: absolute; bottom: 8px; left: 8px;
+  font-size: 0.6rem; color: #00ff99;
+  pointer-events: none;
+  max-width: 200px;
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div id="titleScreen">
+  <h1>PIH: THE RECKONING</h1>
+  <img class="pih-title-img" src="assets/pih_transparent.png" alt="pih" onerror="this.style.display='none'">
+  <p class="subtitle">// a bullet hell of profound stupidity //</p>
+  <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+    <button class="btn" onclick="showModeSelect()">PLAY</button>
+    <button class="btn" style="background:linear-gradient(135deg,#222,#111); border-color:#444; font-size:1rem;" onclick="openSettings('title')">SETTINGS</button>
+  </div>
+  <p class="controls-hint">WASD / Arrow keys to move &nbsp;|&nbsp; Mouse to aim &nbsp;|&nbsp; Click / Space to shoot</p>
+</div>
+
+<!-- MODE SELECT -->
+<div id="modeScreen">
+  <h2>SELECT MODE</h2>
+  <div class="mode-grid">
+    <div class="mode-card selected" onclick="selectMode('story')" id="modeStory">
+      <h3>📖 STORY</h3>
+      <p>Three phases. Boss fight, become the pih, survive, then ally with it. Full experience.</p>
+    </div>
+    <div class="mode-card" onclick="selectMode('survival')" id="modeSurvival">
+      <h3>💀 SURVIVAL</h3>
+      <p>Infinite waves of enemies. You are the pih. How long can you last?</p>
+    </div>
+    <div class="mode-card" onclick="selectMode('boss')" id="modeBoss">
+      <h3>🐷 PIH RUSH</h3>
+      <p>Just the pih boss. Over and over. Faster every time.</p>
+    </div>
+    <div class="mode-card" onclick="selectMode('endless')" id="modeEndless">
+      <h3>♾️ ENDLESS</h3>
+      <p>Story mode but it loops forever. Each loop the pih gets angrier.</p>
+    </div>
+  </div>
+  <p class="section-label">— difficulty —</p>
+  <div class="diff-row">
+    <button class="diff-btn" data-diff="easy" onclick="selectDiff('easy')">EASY</button>
+    <button class="diff-btn selected" data-diff="normal" onclick="selectDiff('normal')">NORMAL</button>
+    <button class="diff-btn" data-diff="hard" onclick="selectDiff('hard')">HARD</button>
+    <button class="diff-btn" data-diff="pih" onclick="selectDiff('pih')">PIH MODE</button>
+    <button class="diff-btn" data-diff="custom" onclick="selectDiff('custom')">CUSTOM</button>
+  </div>
+  <p id="diffDesc" style="color:#666; font-size:0.72rem; max-width:400px; line-height:1.5">Standard experience. You might survive.</p>
+  <div style="display:flex; gap:10px; margin-top:6px; flex-wrap:wrap; justify-content:center;">
+    <button class="btn" style="font-size:0.9rem; padding:10px 24px;" onclick="launchGame()">LAUNCH</button>
+    <button class="btn" style="font-size:0.9rem; padding:10px 24px; background:linear-gradient(135deg,#1a1a1a,#111); border-color:#444;" onclick="openSettings('mode')">SETTINGS</button>
+    <button class="btn" style="font-size:0.9rem; padding:10px 24px; background:linear-gradient(135deg,#222,#111); border-color:#444;" onclick="backToTitle()">BACK</button>
+  </div>
+  <p id="permUpgradesModeHud" style="color:#00ff99; font-size:0.7rem; margin-top:4px;"></p>
+</div>
+
+<!-- CUSTOM DIFFICULTY -->
+<div id="customDiffScreen">
+  <h2>⚙ CUSTOM DIFFICULTY</h2>
+  <div class="custom-grid">
+    <p class="custom-section">— player —</p>
+    <div class="custom-row">
+      <label>Player HP <span style="color:#555;font-size:0.65rem">↑ = more health</span></label>
+      <input type="range" class="custom-slider" id="cPlayerHp" min="20" max="200" value="100" step="5" oninput="customDiff.playerHp=+this.value; this.nextElementSibling.textContent=this.value">
+      <span class="custom-val">100</span>
+    </div>
+    <div class="custom-row">
+      <label>Player Speed <span style="color:#555;font-size:0.65rem">↑ = faster</span></label>
+      <input type="range" class="custom-slider" id="cPlayerSpd" min="2" max="9" value="5" step="0.5" oninput="customDiff.playerSpeed=+this.value; this.nextElementSibling.textContent=this.value">
+      <span class="custom-val">5</span>
+    </div>
+    <div class="custom-row">
+      <label>Shot Delay <span style="color:#555;font-size:0.65rem">↑ = SLOWER fire</span></label>
+      <input type="range" class="custom-slider" id="cFireRate" min="2" max="20" value="7" step="1" oninput="customDiff.playerFireRate=+this.value; this.nextElementSibling.textContent=this.value">
+      <span class="custom-val">7</span>
+    </div>
+    <p class="custom-section">— enemies —</p>
+    <div class="custom-row">
+      <label>Hit Damage <span style="color:#555;font-size:0.65rem">↑ = you take more dmg</span></label>
+      <input type="range" class="custom-slider" id="cDmg" min="1" max="50" value="15" step="1" oninput="customDiff.dmg=+this.value; this.nextElementSibling.textContent=this.value">
+      <span class="custom-val">15</span>
+    </div>
+    <div class="custom-row">
+      <label>Enemy HP Mult <span style="color:#555;font-size:0.65rem">↑ = tankier enemies</span></label>
+      <input type="range" class="custom-slider" id="cBossHp" min="0.3" max="4" value="1" step="0.1" oninput="customDiff.bossHpMult=+this.value; this.nextElementSibling.textContent=(+this.value).toFixed(1)+'x'">
+      <span class="custom-val">1.0x</span>
+    </div>
+    <div class="custom-row">
+      <label>Enemy Fire Rate <span style="color:#555;font-size:0.65rem">↑ = enemies shoot more</span></label>
+      <input type="range" class="custom-slider" id="cEnemyFire" min="0.3" max="3.5" value="1" step="0.1" oninput="customDiff.fireRateMult=+this.value; this.nextElementSibling.textContent=(+this.value).toFixed(1)+'x'">
+      <span class="custom-val">1.0x</span>
+    </div>
+    <div class="custom-row">
+      <label>Enemy Speed <span style="color:#555;font-size:0.65rem">↑ = faster enemies</span></label>
+      <input type="range" class="custom-slider" id="cEnemySpd" min="0.3" max="3" value="1" step="0.1" oninput="customDiff.speedMult=+this.value; this.nextElementSibling.textContent=(+this.value).toFixed(1)+'x'">
+      <span class="custom-val">1.0x</span>
+    </div>
+    <p class="custom-section">— survival —</p>
+    <div class="custom-row">
+      <label>Starting Enemy Count <span style="color:#555;font-size:0.65rem">↑ = more per wave</span></label>
+      <input type="range" class="custom-slider" id="cWaveCount" min="1" max="15" value="3" step="1" oninput="customDiff.waveBaseCount=+this.value; this.nextElementSibling.textContent=this.value">
+      <span class="custom-val">3</span>
+    </div>
+    <div class="custom-row">
+      <label>Wave Scaling <span style="color:#555;font-size:0.65rem">↑ = harder ramp-up</span></label>
+      <input type="range" class="custom-slider" id="cWaveScale" min="0" max="3" value="0.5" step="0.1" oninput="customDiff.waveScale=+this.value; this.nextElementSibling.textContent=(+this.value).toFixed(1)+'x'">
+      <span class="custom-val">0.5x</span>
+    </div>
+  </div>
+  <div class="settings-btn-row">
+    <button class="btn" style="font-size:0.9rem; padding:10px 24px;" onclick="closeCustomDiff()">CONFIRM</button>
+    <button class="btn" style="font-size:0.9rem; padding:10px 24px; background:linear-gradient(135deg,#222,#111); border-color:#444;" onclick="resetCustomDiff()">RESET</button>
+  </div>
+</div>
+
+<!-- SETTINGS SCREEN -->
+<div id="settingsScreen">
+  <h2>⚙ SETTINGS</h2>
+  <div class="settings-grid">
+    <p class="settings-section">— audio —</p>
+    <div class="setting-row">
+      <div class="setting-left"><label>Master Volume</label><span class="setting-desc">Overall audio level</span></div>
+      <input type="range" class="setting-slider" id="sMasterVol" min="0" max="100" value="80" oninput="updateSettingVal('masterVol',this.value); audioSetMasterVolume(this.value/100)">
+      <span class="setting-val" id="vMasterVol">80</span>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Music Volume</label><span class="setting-desc">Background music level</span></div>
+      <input type="range" class="setting-slider" id="sMusicVol" min="0" max="100" value="55" oninput="updateSettingVal('musicVol',this.value); audioSetMusicVolume(this.value/100)">
+      <span class="setting-val" id="vMusicVol">55</span>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>SFX Volume</label><span class="setting-desc">Sound effects level</span></div>
+      <input type="range" class="setting-slider" id="sSfxVol" min="0" max="100" value="70" oninput="updateSettingVal('sfxVol',this.value); audioSetSfxVolume(this.value/100)">
+      <span class="setting-val" id="vSfxVol">70</span>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Music Enabled</label><span class="setting-desc">Toggle background music</span></div>
+      <label class="toggle"><input type="checkbox" id="sMusicOn" checked onchange="audioToggleMusic(this.checked)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>SFX Enabled</label><span class="setting-desc">Toggle all sound effects</span></div>
+      <label class="toggle"><input type="checkbox" id="sSfxOn" checked onchange="audioToggleSfx(this.checked)"><span class="toggle-slider"></span></label>
+    </div>
+    <p class="settings-section">— gameplay —</p>
+    <div class="setting-row">
+      <div class="setting-left"><label>Screen Shake</label><span class="setting-desc">Camera shake on hits and explosions</span></div>
+      <label class="toggle"><input type="checkbox" id="sScreenShake" checked onchange="settings.screenShake=this.checked"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Particles</label><span class="setting-desc">Explosion and hit particle effects</span></div>
+      <label class="toggle"><input type="checkbox" id="sParticles" checked onchange="settings.particles=this.checked"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Particle Count</label><span class="setting-desc">How many particles spawn per event</span></div>
+      <select class="setting-select" id="sParticleCount" onchange="settings.particleCount=this.value">
+        <option value="low">Low</option>
+        <option value="normal" selected>Normal</option>
+        <option value="high">High</option>
+        <option value="chaos">CHAOS</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Hitbox Display</label><span class="setting-desc">Show your true hitbox while playing</span></div>
+      <label class="toggle"><input type="checkbox" id="sShowHitbox" onchange="settings.showHitbox=this.checked"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Auto-Fire</label><span class="setting-desc">Hold to shoot instead of click</span></div>
+      <label class="toggle"><input type="checkbox" id="sAutoFire" checked onchange="settings.autoFire=this.checked"><span class="toggle-slider"></span></label>
+    </div>
+    <p class="settings-section">— visual —</p>
+    <div class="setting-row">
+      <div class="setting-left"><label>Background Grid</label></div>
+      <label class="toggle"><input type="checkbox" id="sBgGrid" checked onchange="settings.bgGrid=this.checked"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Boss Glow Effects</label></div>
+      <label class="toggle"><input type="checkbox" id="sGlow" checked onchange="settings.glow=this.checked"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-left"><label>Bullet Trails</label></div>
+      <label class="toggle"><input type="checkbox" id="sBulletTrails" onchange="settings.bulletTrails=this.checked"><span class="toggle-slider"></span></label>
+    </div>
+    <p class="settings-section">— controls —</p>
+    <div class="setting-row"><div class="setting-left"><label>Move Up</label></div><span class="keybind-display" id="kb_up" onclick="listenForKey('up')">W</span></div>
+    <div class="setting-row"><div class="setting-left"><label>Move Down</label></div><span class="keybind-display" id="kb_down" onclick="listenForKey('down')">S</span></div>
+    <div class="setting-row"><div class="setting-left"><label>Move Left</label></div><span class="keybind-display" id="kb_left" onclick="listenForKey('left')">A</span></div>
+    <div class="setting-row"><div class="setting-left"><label>Move Right</label></div><span class="keybind-display" id="kb_right" onclick="listenForKey('right')">D</span></div>
+    <div class="setting-row"><div class="setting-left"><label>Shoot</label></div><span class="keybind-display" id="kb_shoot" onclick="listenForKey('shoot')">SPACE</span></div>
+  </div>
+  <div class="settings-btn-row">
+    <button class="btn" style="font-size:0.9rem; padding:10px 24px;" onclick="closeSettings()">BACK</button>
+    <button class="btn" style="font-size:0.9rem; padding:10px 24px; background:linear-gradient(135deg,#222,#111); border-color:#444;" onclick="resetSettings()">RESET DEFAULTS</button>
+  </div>
+</div>
+
+<!-- CARD CHOICE SCREEN -->
+<div id="cardScreen">
+  <h2 id="cardTitle">CHOOSE AN UPGRADE</h2>
+  <p id="cardSubtitle">Pick one card. Choose wisely.</p>
+  <div class="card-row" id="cardRow"></div>
+  <p id="cardSkipTxt" style="font-size:0.7rem; color:#333; margin-top:8px; cursor:pointer;" onclick="skipCards()">skip (no upgrade)</p>
+</div>
+
+<!-- WIN -->
+<div id="winScreen">
+  <img class="pih-title-img" src="assets/pih_transparent.png" alt="pih" style="filter:drop-shadow(0 0 30px #ffcc00)">
+  <h1>THE PIH IS SATISFIED</h1>
+  <p id="winMsg" style="color:#ffcc00; font-size:0.9rem; letter-spacing:2px">YOU HAVE PASSED THE THREE TRIALS OF THE PIH</p>
+  <p id="winScore" style="color:#888; font-size:0.85rem; margin-top:4px;"></p>
+  <p style="color:#555; font-size:0.8rem; margin-top:4px">what did you expect. it's a pih.</p>
+  <button class="btn" onclick="resetGame()" style="margin-top:16px">AGAIN??</button>
+</div>
+
+<!-- LOSE -->
+<div id="loseScreen">
+  <img class="pih-title-img" src="assets/pih_transparent.png" alt="pih" style="filter:drop-shadow(0 0 30px #ff3300) grayscale(1)">
+  <h1>THE PIH WINS</h1>
+  <p id="loseMsg" style="color:#ff9900; font-size:0.85rem; letter-spacing:1px"></p>
+  <p id="loseScore" style="color:#666; font-size:0.8rem; margin-top:4px;"></p>
+  <button class="btn" onclick="resetGame()" style="margin-top:16px; background: linear-gradient(135deg,#550000,#330000)">TRY AGAIN (lol)</button>
+</div>
+
+<!-- GAME -->
+<div id="gameWrap">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <span>❤️ YOU
+      <span class="hud-hp-bar hp-player"><span class="hud-hp-fill" id="playerHpBar" style="width:100%"></span></span>
+      <span id="playerHpTxt">100</span>
+    </span>
+    <span id="phaseNameHud" style="color:#ff9900; font-family:'Russo One',sans-serif; font-size:0.85rem"></span>
+    <span id="bossHudGroup">🐷 PIH
+      <span class="hud-hp-bar hp-boss"><span class="hud-hp-fill" id="bossHpBar" style="width:100%"></span></span>
+      <span id="bossHpTxt">???</span>
+    </span>
+  </div>
+  <div id="waveHud"></div>
+  <div id="survivalTimer"></div>
+  <div id="gauntletTimerHud" style="position:absolute;top:36px;left:0;right:0;text-align:center;font-family:'Russo One',sans-serif;font-size:0.9rem;color:#ff9900;pointer-events:none;display:none;"></div>
+  <div id="phaseLabel"></div>
+  <div id="permUpgradesHud"></div>
+</div>
+
+<script>
+// ===================== CANVAS SETUP =====================
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = Math.min(window.innerWidth, 860);
+const H = Math.min(window.innerHeight - 20, 680);
+canvas.width = W; canvas.height = H;
+
+const pihImg = new Image();
+pihImg.src = 'assets/pih_transparent.png';
+
+// ===================== SETTINGS =====================
+const settings = {
+  masterVol: 0.8,
+  musicVol: 0.55,
+  sfxVol: 0.70,
+  musicEnabled: true,
+  sfxEnabled: true,
+  screenShake: true,
+  particles: true,
+  particleCount: 'normal',
+  showHitbox: false,
+  autoFire: true,
+  bgGrid: true,
+  glow: true,
+  bulletTrails: false,
+  keybinds: { up: 'w', down: 's', left: 'a', right: 'd', shoot: ' ' },
+};
+const PARTICLE_MULT = { low: 0.3, normal: 1, high: 2, chaos: 5 };
+
+function updateSettingVal(id, val) {
+  const el = document.getElementById('v' + id.charAt(0).toUpperCase() + id.slice(1));
+  if (el) el.textContent = val;
+  settings[id] = parseFloat(val);
+}
+
+let settingsReturnTo = 'title';
+function openSettings(from) { settingsReturnTo = from; document.getElementById('settingsScreen').style.display = 'flex'; }
+function closeSettings() {
+  document.getElementById('settingsScreen').style.display = 'none';
+  if (settingsReturnTo === 'title') document.getElementById('titleScreen').style.display = 'flex';
+  else if (settingsReturnTo === 'mode') document.getElementById('modeScreen').style.display = 'flex';
+}
+function resetSettings() {
+  document.getElementById('sMasterVol').value = 80; updateSettingVal('masterVol', 80);
+  document.getElementById('sMusicVol').value = 55;  updateSettingVal('musicVol', 55);
+  document.getElementById('sSfxVol').value = 70;    updateSettingVal('sfxVol', 70);
+  document.getElementById('sMusicOn').checked = true;
+  document.getElementById('sSfxOn').checked = true;
+  document.getElementById('sScreenShake').checked = true; settings.screenShake = true;
+  document.getElementById('sParticles').checked = true;   settings.particles = true;
+  document.getElementById('sParticleCount').value = 'normal'; settings.particleCount = 'normal';
+  document.getElementById('sShowHitbox').checked = false;  settings.showHitbox = false;
+  document.getElementById('sAutoFire').checked = true;     settings.autoFire = true;
+  document.getElementById('sBgGrid').checked = true;   settings.bgGrid = true;
+  document.getElementById('sGlow').checked = true;     settings.glow = true;
+  document.getElementById('sBulletTrails').checked = false; settings.bulletTrails = false;
+  settings.keybinds = { up: 'w', down: 's', left: 'a', right: 'd', shoot: ' ' };
+  syncKeybindUI();
+}
+
+// ===================== KEYBIND LISTENER =====================
+let listeningFor = null;
+function listenForKey(action) {
+  listeningFor = action;
+  document.querySelectorAll('.keybind-display').forEach(e => e.classList.remove('listening'));
+  const el = document.getElementById('kb_' + action);
+  el.classList.add('listening');
+  el.textContent = '...';
+}
+document.addEventListener('keydown', e => {
+  if (listeningFor) {
+    e.preventDefault();
+    settings.keybinds[listeningFor] = e.key === ' ' ? ' ' : e.key.toLowerCase();
+    syncKeybindUI();
+    document.getElementById('kb_' + listeningFor).classList.remove('listening');
+    listeningFor = null;
+    return;
+  }
+  keys[e.key] = true;
+  if (e.key === ' ') e.preventDefault();
+});
+function syncKeybindUI() {
+  const names = { up:'kb_up', down:'kb_down', left:'kb_left', right:'kb_right', shoot:'kb_shoot' };
+  for (const [action, id] of Object.entries(names)) {
+    const k = settings.keybinds[action];
+    document.getElementById(id).textContent = k === ' ' ? 'SPACE' : k.toUpperCase();
+  }
+}
+
+// ===================== WEB AUDIO ENGINE =====================
+let audioCtx = null;
+let musicGain = null;
+let sfxGain = null;
+let masterGain = null;
+let currentMusicNodes = null; // { osc, lfo, gainNode, ... }
+let musicFadeInterval = null;
+let currentTrackKey = null;
+
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = settings.masterVol;
+    masterGain.connect(audioCtx.destination);
+
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = settings.musicVol;
+    musicGain.connect(masterGain);
+
+    sfxGain = audioCtx.createGain();
+    sfxGain.gain.value = settings.sfxVol;
+    sfxGain.connect(masterGain);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// ---- Procedural Music System ----
+// Each track is a set of parameters for a generative synth
+const MUSIC_CONFIGS = {
+  title: {
+    bpm: 90, notes: [220, 246.94, 261.63, 293.66, 329.63, 349.23],
+    bass: [110, 130.81, 146.83], waveform: 'sine',
+    filterFreq: 800, filterQ: 3, reverbMix: 0.4, vibe: 'chill'
+  },
+  phase1: {
+    bpm: 130, notes: [261.63, 293.66, 329.63, 392, 440, 493.88],
+    bass: [130.81, 146.83, 164.81], waveform: 'sawtooth',
+    filterFreq: 2000, filterQ: 6, reverbMix: 0.2, vibe: 'fight'
+  },
+  phase2: {
+    bpm: 150, notes: [349.23, 392, 440, 493.88, 523.25],
+    bass: [174.61, 196, 220], waveform: 'square',
+    filterFreq: 3000, filterQ: 8, reverbMix: 0.15, vibe: 'chaos'
+  },
+  phase3: {
+    bpm: 120, notes: [392, 440, 493.88, 523.25, 587.33],
+    bass: [196, 220, 246.94], waveform: 'triangle',
+    filterFreq: 1500, filterQ: 4, reverbMix: 0.35, vibe: 'epic'
+  },
+  survival: {
+    bpm: 140, notes: [293.66, 329.63, 369.99, 415.30, 440],
+    bass: [146.83, 164.81, 185], waveform: 'sawtooth',
+    filterFreq: 2500, filterQ: 7, reverbMix: 0.18, vibe: 'fight'
+  },
+  bossRush: {
+    bpm: 160, notes: [440, 493.88, 523.25, 587.33, 659.26],
+    bass: [220, 246.94, 261.63], waveform: 'square',
+    filterFreq: 4000, filterQ: 10, reverbMix: 0.1, vibe: 'chaos'
+  },
+  win: {
+    bpm: 100, notes: [523.25, 587.33, 659.26, 698.46, 783.99],
+    bass: [261.63, 293.66, 329.63], waveform: 'sine',
+    filterFreq: 1200, filterQ: 2, reverbMix: 0.5, vibe: 'chill'
+  },
+  lose: {
+    bpm: 70, notes: [185, 174.61, 164.81, 155.56, 146.83],
+    bass: [92.5, 87.31, 82.41], waveform: 'sawtooth',
+    filterFreq: 600, filterQ: 5, reverbMix: 0.6, vibe: 'chill'
+  },
+};
+
+let musicScheduler = null;
+let musicStep = 0;
+let musicConfig = null;
+let musicTargetVol = 0;
+
+function audioPlayMusic(trackKey, fadeTime = 1.5) {
+  if (!settings.musicEnabled) return;
+  if (currentTrackKey === trackKey) return;
+  ensureAudioCtx();
+  currentTrackKey = trackKey;
+  audioStopMusic(0.8, () => _startMusicTrack(trackKey, fadeTime));
+}
+
+function _startMusicTrack(trackKey, fadeTime) {
+  if (!audioCtx || !settings.musicEnabled) return;
+  const cfg = MUSIC_CONFIGS[trackKey];
+  if (!cfg) return;
+  musicConfig = cfg;
+  musicStep = 0;
+
+  // fade in
+  const targetVol = settings.musicVol * settings.masterVol;
+  musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  musicGain.gain.setValueAtTime(0, audioCtx.currentTime);
+  musicGain.gain.linearRampToValueAtTime(targetVol, audioCtx.currentTime + fadeTime);
+
+  const stepTime = 60 / cfg.bpm / 2; // 8th note
+  let nextTime = audioCtx.currentTime + 0.1;
+
+  function scheduleNote() {
+    if (!audioCtx || currentTrackKey !== trackKey) return;
+    const now = audioCtx.currentTime;
+    // lookahead
+    while (nextTime < now + 0.3) {
+      const noteIdx = musicStep % cfg.notes.length;
+      const bassIdx = Math.floor(musicStep / 4) % cfg.bass.length;
+      const freq = cfg.notes[noteIdx];
+      const bassFreq = cfg.bass[bassIdx];
+
+      // melody note (not every step)
+      const playMelody = cfg.vibe === 'chaos' ? true : (musicStep % 2 === 0 || Math.random() < 0.4);
+      if (playMelody) {
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = cfg.filterFreq;
+        filter.Q.value = cfg.filterQ;
+        osc.type = cfg.waveform;
+        osc.frequency.setValueAtTime(freq * (Math.random() < 0.1 ? 2 : 1), nextTime);
+        const vel = 0.04 + Math.random() * 0.04;
+        env.gain.setValueAtTime(0, nextTime);
+        env.gain.linearRampToValueAtTime(vel, nextTime + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.001, nextTime + stepTime * 0.8);
+        osc.connect(filter); filter.connect(env); env.connect(musicGain);
+        osc.start(nextTime);
+        osc.stop(nextTime + stepTime * 0.9);
+      }
+
+      // bass note every 4 steps
+      if (musicStep % 4 === 0) {
+        const bosc = audioCtx.createOscillator();
+        const benv = audioCtx.createGain();
+        bosc.type = 'sine';
+        bosc.frequency.value = bassFreq;
+        const bvel = 0.08 + Math.random() * 0.04;
+        benv.gain.setValueAtTime(0, nextTime);
+        benv.gain.linearRampToValueAtTime(bvel, nextTime + 0.02);
+        benv.gain.exponentialRampToValueAtTime(0.001, nextTime + stepTime * 3);
+        bosc.connect(benv); benv.connect(musicGain);
+        bosc.start(nextTime);
+        bosc.stop(nextTime + stepTime * 3.5);
+      }
+
+      nextTime += stepTime;
+      musicStep++;
+    }
+    musicScheduler = setTimeout(scheduleNote, 80);
+  }
+  scheduleNote();
+}
+
+function audioStopMusic(fadeTime = 0.8, callback) {
+  currentTrackKey = null;
+  if (musicScheduler) { clearTimeout(musicScheduler); musicScheduler = null; }
+  if (audioCtx) {
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+    musicGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + Math.max(0, fadeTime));
+  }
+  if (callback) setTimeout(callback, Math.max(0, fadeTime) * 1000);
+}
+
+function audioStopMusicInstant() {
+  // Kills both procedural synth and any file-based track with zero fade.
+  currentTrackKey = null;
+  if (musicScheduler) { clearTimeout(musicScheduler); musicScheduler = null; }
+  if (audioCtx && musicGain) {
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setValueAtTime(0, audioCtx.currentTime);
+  }
+  if (typeof _fileMusicTrack !== 'undefined' && _fileMusicTrack) {
+    try { _fileMusicTrack.pause(); _fileMusicTrack.currentTime = 0; } catch(e) {}
+    _fileMusicTrack = null;
+  }
+  if (typeof _fileMusicTrackKey !== 'undefined') _fileMusicTrackKey = null;
+}
+
+function audioSetMasterVolume(v) {
+  settings.masterVol = v;
+  if (masterGain) masterGain.gain.value = v;
+}
+function audioSetMusicVolume(v) {
+  settings.musicVol = v;
+  if (musicGain && currentTrackKey) musicGain.gain.value = v * settings.masterVol;
+}
+function audioSetSfxVolume(v) {
+  settings.sfxVol = v;
+  if (sfxGain) sfxGain.gain.value = v;
+}
+function audioToggleMusic(on) {
+  settings.musicEnabled = on;
+  if (!on) { audioStopMusic(); }
+  else if (currentTrackKey) { _startMusicTrack(currentTrackKey, 1); }
+}
+function audioToggleSfx(on) {
+  settings.sfxEnabled = on;
+  if (sfxGain) sfxGain.gain.value = on ? settings.sfxVol : 0;
+}
+
+// ---- SFX ----
+function audioPlay(sfxKey) {
+  if (!settings.sfxEnabled || !audioCtx) return;
+  ensureAudioCtx();
+  const t = audioCtx.currentTime;
+
+  switch(sfxKey) {
+    case 'playerShoot': {
+      // quick high-pitched blip
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(440, t+0.08);
+      g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.09);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.1);
+      break;
+    }
+    case 'playerHit': {
+      // low thud + noise burst
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.15, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * Math.pow(1 - i/data.length, 2);
+      const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+      const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
+      src.buffer = buf; g.gain.setValueAtTime(0.5, t);
+      src.connect(f); f.connect(g); g.connect(sfxGain); src.start(t);
+      break;
+    }
+    case 'playerDeath': {
+      // descending explosion
+      for (let i = 0; i < 3; i++) {
+        setTimeout(() => {
+          if (!audioCtx) return;
+          const tt = audioCtx.currentTime;
+          const o = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(300 - i*80, tt); o.frequency.exponentialRampToValueAtTime(40, tt+0.5);
+          g2.gain.setValueAtTime(0.3, tt); g2.gain.exponentialRampToValueAtTime(0.001, tt+0.5);
+          o.connect(g2); g2.connect(sfxGain); o.start(tt); o.stop(tt+0.55);
+        }, i*120);
+      }
+      break;
+    }
+    case 'bossHit': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(110, t+0.12);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.13);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.14);
+      break;
+    }
+    case 'bossDefeated': {
+      // big explosion sweep
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          if (!audioCtx) return;
+          const tt = audioCtx.currentTime;
+          const o = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(400 + Math.random()*200, tt); o.frequency.exponentialRampToValueAtTime(50, tt+0.4);
+          g2.gain.setValueAtTime(0.2, tt); g2.gain.exponentialRampToValueAtTime(0.001, tt+0.45);
+          o.connect(g2); g2.connect(sfxGain); o.start(tt); o.stop(tt+0.5);
+        }, i*100);
+      }
+      break;
+    }
+    case 'phaseTransition': {
+      // rising sting
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(440, t); o.frequency.linearRampToValueAtTime(880, t+0.4);
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.5);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.55);
+      break;
+    }
+    case 'enemyShoot': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(600, t); o.frequency.exponentialRampToValueAtTime(300, t+0.06);
+      g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.07);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.08);
+      break;
+    }
+    case 'enemyDeath': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(350, t); o.frequency.exponentialRampToValueAtTime(100, t+0.18);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.2);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.22);
+      break;
+    }
+    case 'gauntletStart': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.linearRampToValueAtTime(880, t+0.3);
+      g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.4);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.45);
+      break;
+    }
+    case 'gauntletEnd': {
+      // fanfare — store timeout IDs so we can cancel if phase 3 starts immediately
+      gauntletEndTimeouts = [];
+      [523.25, 659.26, 783.99].forEach((freq, i) => {
+        const tid = setTimeout(() => {
+          if (!audioCtx) return;
+          const tt = audioCtx.currentTime;
+          const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+          o2.type = 'triangle'; o2.frequency.value = freq;
+          g2.gain.setValueAtTime(0.25, tt); g2.gain.exponentialRampToValueAtTime(0.001, tt+0.35);
+          o2.connect(g2); g2.connect(sfxGain); o2.start(tt); o2.stop(tt+0.4);
+        }, i*120);
+        gauntletEndTimeouts.push(tid);
+      });
+      break;
+    }
+    case 'uiClick': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = 660;
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.06);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.07);
+      break;
+    }
+    case 'cardFlip': {
+      // papery thwap with a short pitch sweep — like a card being laid down
+      const noise = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.06, audioCtx.sampleRate);
+      const nd = noise.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = (Math.random()*2-1) * Math.pow(1 - i/nd.length, 1.5);
+      const nsrc = audioCtx.createBufferSource(), ng = audioCtx.createGain();
+      const nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2200; nf.Q.value = 1.5;
+      ng.gain.setValueAtTime(0.35, t);
+      nsrc.buffer = noise; nsrc.connect(nf); nf.connect(ng); ng.connect(sfxGain); nsrc.start(t);
+      // thin pitch blip on top
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(1200, t); o.frequency.exponentialRampToValueAtTime(600, t+0.05);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.06);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.07);
+      break;
+    }
+    case 'cardPick': {
+      [523.25, 659.26, 783.99, 1046.5].forEach((freq, i) => {
+        setTimeout(() => {
+          if (!audioCtx) return;
+          const tt = audioCtx.currentTime;
+          const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+          o2.type = 'sine'; o2.frequency.value = freq;
+          g2.gain.setValueAtTime(0.15, tt); g2.gain.exponentialRampToValueAtTime(0.001, tt+0.18);
+          o2.connect(g2); g2.connect(sfxGain); o2.start(tt); o2.stop(tt+0.2);
+        }, i*70);
+      });
+      break;
+    }
+    case 'permUpgrade': {
+      [392, 493.88, 587.33, 698.46, 880].forEach((freq, i) => {
+        setTimeout(() => {
+          if (!audioCtx) return;
+          const tt = audioCtx.currentTime;
+          const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+          o2.type = 'sine'; o2.frequency.value = freq;
+          g2.gain.setValueAtTime(0.2, tt); g2.gain.exponentialRampToValueAtTime(0.001, tt+0.25);
+          o2.connect(g2); g2.connect(sfxGain); o2.start(tt); o2.stop(tt+0.28);
+        }, i*80);
+      });
+      break;
+    }
+    case 'powerup': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(440, t); o.frequency.linearRampToValueAtTime(880, t+0.15);
+      g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.2);
+      o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.22);
+      break;
+    }
+  }
+}
+
+// ===================== FILE-BASED AUDIO (optional override) =====================
+// Drop your audio files into assets/ and they will automatically take priority
+// over the procedural Web Audio engine above. If a file fails to load or isn't
+// present, the procedural engine is used as fallback — no changes needed.
+
+const MUSIC_TRACKS = {
+  title:    new Audio('assets/title.mp3'),
+  phase1:   new Audio('assets/phase1.mp3'),
+  phase2:   new Audio('assets/phase2.mp3'),
+  phase3:   new Audio('assets/phase3.mp3'),
+  survival: new Audio('assets/survival.mp3'),
+  bossRush: new Audio('assets/boss-rush.mp3'),
+  win:      new Audio('assets/win.mp3'),
+  lose:     new Audio('assets/lose.mp3'),
+};
+
+const SFX_FILES = {
+  playerShoot:     new Audio('assets/shoot.mp3'),
+  playerHit:       new Audio('assets/player-hit.mp3'),
+  playerDeath:     new Audio('assets/player-death.mp3'),
+  bossHit:         new Audio('assets/boss-hit.mp3'),
+  bossDefeated:    new Audio('assets/boss-defeat.mp3'),
+  phaseTransition: new Audio('assets/phase-transition.mp3'),
+  enemyShoot:      new Audio('assets/enemy-shoot.mp3'),
+  enemyDeath:      new Audio('assets/enemy-death.mp3'),
+  gauntletStart:   new Audio('assets/gauntlet-start.mp3'),
+  gauntletEnd:     new Audio('assets/gauntlet-end.mp3'),
+  uiClick:         new Audio('assets/uiClick.mp3'),
+};
+
+// Track which files actually loaded successfully
+const _sfxLoaded = {};
+const _musicLoaded = {};
+for (const [k, a] of Object.entries(SFX_FILES)) {
+  a.addEventListener('canplaythrough', () => { _sfxLoaded[k] = true; }, { once: true });
+  a.addEventListener('error', () => { _sfxLoaded[k] = false; });
+}
+for (const [k, a] of Object.entries(MUSIC_TRACKS)) {
+  a.addEventListener('canplaythrough', () => { _musicLoaded[k] = true; }, { once: true });
+  a.addEventListener('error', () => { _musicLoaded[k] = false; });
+}
+
+// Wrap the procedural audioPlay so file SFX wins when loaded
+const _proceduralPlay = audioPlay;
+audioPlay = function(sfxKey) {
+  if (settings.sfxEnabled && _sfxLoaded[sfxKey] && SFX_FILES[sfxKey]) {
+    const s = SFX_FILES[sfxKey].cloneNode();
+    s.volume = Math.min(1, settings.sfxVol * settings.masterVol);
+    s.play().catch(() => _proceduralPlay(sfxKey));
+    return;
+  }
+  _proceduralPlay(sfxKey);
+};
+
+// Wrap the procedural audioPlayMusic so file music wins when loaded
+const _proceduralPlayMusic = audioPlayMusic;
+let _fileMusicTrack = null;
+let _fileMusicTrackKey = null;
+audioPlayMusic = function(trackKey, fadeTime = 1.5) {
+  // If this exact track is already playing (file or procedural), do nothing
+  if (trackKey === _fileMusicTrackKey || trackKey === currentTrackKey) return;
+
+  if (settings.musicEnabled && _musicLoaded[trackKey] && MUSIC_TRACKS[trackKey]) {
+    _fileMusicTrackKey = trackKey;
+    // stop procedural synth
+    if (musicScheduler) { clearTimeout(musicScheduler); musicScheduler = null; }
+    if (audioCtx && musicGain) {
+      musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+      musicGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
+    }
+    currentTrackKey = null;
+    // stop previous file track
+    if (_fileMusicTrack) {
+      const prev = _fileMusicTrack;
+      // manual fade out via interval
+      let vol = prev.volume;
+      const step = vol / (fadeTime * 30);
+      const fade = setInterval(() => {
+        vol -= step;
+        if (vol <= 0) { prev.pause(); prev.currentTime = 0; clearInterval(fade); }
+        else { try { prev.volume = vol; } catch(e) { clearInterval(fade); } }
+      }, 1000 / 30);
+    }
+    const track = MUSIC_TRACKS[trackKey];
+    _fileMusicTrack = track;
+    track.loop = true;
+    track.volume = 0;
+    track.currentTime = 0;
+    track.play().catch(() => {
+      _fileMusicTrack = null;
+      _proceduralPlayMusic(trackKey, fadeTime);
+    });
+    // fade in
+    let vol = 0;
+    const targetVol = Math.min(1, settings.musicVol * settings.masterVol);
+    const steps = fadeTime * 30;
+    const step = targetVol / steps;
+    const fadeIn = setInterval(() => {
+      vol = Math.min(targetVol, vol + step);
+      try { track.volume = vol; } catch(e) {}
+      if (vol >= targetVol) clearInterval(fadeIn);
+    }, 1000 / 30);
+    return;
+  }
+  _proceduralPlayMusic(trackKey, fadeTime);
+};
+
+// ===================== DIFFICULTIES =====================
+let gameMode = 'story';
+let difficulty = 'normal';
+
+// Gauntlet duration by difficulty (seconds)
+const GAUNTLET_DURATION = { easy: 28, normal: 35, hard: 42, pih: 50 };
+
+const DIFF = {
+  easy: {
+    label: 'EASY', playerHp: 130, playerSpeed: 5.5, playerFireRate: 6,
+    dmg: 7, bossHpMult: 0.75, fireRateMult: 0.65, speedMult: 0.75,
+    waveBaseCount: 3, waveScale: 0.35,
+    desc: "Relax. The pih is still judging you though."
+  },
+  normal: {
+    label: 'NORMAL', playerHp: 100, playerSpeed: 5, playerFireRate: 7,
+    dmg: 13, bossHpMult: 1.0, fireRateMult: 1.0, speedMult: 1.0,
+    waveBaseCount: 4, waveScale: 0.45,
+    desc: "Standard experience. You might survive."
+  },
+  hard: {
+    label: 'HARD', playerHp: 70, playerSpeed: 5, playerFireRate: 7,
+    dmg: 20, bossHpMult: 1.55, fireRateMult: 1.45, speedMult: 1.3,
+    waveBaseCount: 5, waveScale: 0.6,
+    desc: "The pih is angry. Like, really angry."
+  },
+  pih: {
+    label: 'PIH MODE', playerHp: 40, playerSpeed: 4.5, playerFireRate: 8,
+    dmg: 28, bossHpMult: 2.1, fireRateMult: 1.85, speedMult: 1.65,
+    waveBaseCount: 6, waveScale: 0.8,
+    desc: "You will not survive. This is a fact. Good luck."
+  },
+  custom: {
+    label: 'CUSTOM', playerHp: 100, playerSpeed: 5, playerFireRate: 7,
+    dmg: 15, bossHpMult: 1.0, fireRateMult: 1.0, speedMult: 1.0,
+    waveBaseCount: 3, waveScale: 0.5,
+    desc: "Your creation. Your rules."
+  }
+};
+
+let customDiff = { ...DIFF.custom };
+
+function getDiff() {
+  const base = difficulty === 'custom' ? customDiff : DIFF[difficulty];
+  // Apply permanent upgrades
+  return {
+    ...base,
+    playerHp: Math.round(base.playerHp * permUpgrades.hpMult),
+    dmg: Math.round(base.dmg * permUpgrades.incomingDmgMult),
+    playerFireRate: Math.max(2, Math.round(base.playerFireRate * permUpgrades.fireRateMult)),
+    playerSpeed: base.playerSpeed * permUpgrades.speedMult,
+  };
+}
+
+function resetCustomDiff() {
+  customDiff = { ...DIFF.normal, label: 'CUSTOM', desc: 'Your creation. Your rules.' };
+  document.getElementById('cPlayerHp').value = customDiff.playerHp;
+  document.getElementById('cPlayerSpd').value = customDiff.playerSpeed;
+  document.getElementById('cFireRate').value = customDiff.playerFireRate;
+  document.getElementById('cDmg').value = customDiff.dmg;
+  document.getElementById('cBossHp').value = customDiff.bossHpMult;
+  document.getElementById('cEnemyFire').value = customDiff.fireRateMult;
+  document.getElementById('cEnemySpd').value = customDiff.speedMult;
+  document.getElementById('cWaveCount').value = customDiff.waveBaseCount;
+  document.getElementById('cWaveScale').value = customDiff.waveScale;
+  // update display spans
+  document.querySelectorAll('#customDiffScreen .custom-val').forEach((el, i) => {
+    const vals = [customDiff.playerHp, customDiff.playerSpeed, customDiff.playerFireRate,
+                  customDiff.dmg, '1.0x', '1.0x', '1.0x', customDiff.waveBaseCount, '0.5x'];
+    el.textContent = vals[i] !== undefined ? vals[i] : el.textContent;
+  });
+}
+
+function closeCustomDiff() {
+  // read final values
+  customDiff.playerHp = parseInt(document.getElementById('cPlayerHp').value);
+  customDiff.playerSpeed = parseFloat(document.getElementById('cPlayerSpd').value);
+  customDiff.playerFireRate = parseInt(document.getElementById('cFireRate').value);
+  customDiff.dmg = parseInt(document.getElementById('cDmg').value);
+  customDiff.bossHpMult = parseFloat(document.getElementById('cBossHp').value);
+  customDiff.fireRateMult = parseFloat(document.getElementById('cEnemyFire').value);
+  customDiff.speedMult = parseFloat(document.getElementById('cEnemySpd').value);
+  customDiff.waveBaseCount = parseInt(document.getElementById('cWaveCount').value);
+  customDiff.waveScale = parseFloat(document.getElementById('cWaveScale').value);
+  document.getElementById('customDiffScreen').style.display = 'none';
+  document.getElementById('modeScreen').style.display = 'flex';
+}
+
+// ===================== PERMANENT UPGRADES =====================
+let permUpgrades = loadPermUpgrades();
+
+function loadPermUpgrades() {
+  try {
+    const saved = localStorage.getItem('pih_perm_upgrades');
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return {
+    hpMult: 1.0,        // e.g. 1.15 = +15% max HP
+    incomingDmgMult: 1.0, // 0.85 = -15% incoming damage
+    fireRateMult: 1.0,   // 0.9 = 10% faster fire
+    speedMult: 1.0,      // 1.1 = +10% speed
+    playerBulletDmg: 1.0, // damage per bullet multiplier
+    multishot: 0,        // extra bullets
+    shieldChance: 0,     // % chance to block a hit
+    startHpBonus: 0,     // flat HP at start
+    list: [],            // names of applied upgrades
+  };
+}
+
+function savePermUpgrades() {
+  localStorage.setItem('pih_perm_upgrades', JSON.stringify(permUpgrades));
+}
+
+function resetPermUpgrades() {
+  localStorage.removeItem('pih_perm_upgrades');
+  permUpgrades = loadPermUpgrades();
+  updatePermUpgradesUI();
+}
+
+function updatePermUpgradesUI() {
+  const list = permUpgrades.list;
+  const hudEl = document.getElementById('permUpgradesHud');
+  if (list && list.length > 0 && gameRunning) {
+    hudEl.textContent = '⭐ ' + list.join(' · ');
+  } else {
+    hudEl.textContent = '';
+  }
+  const modeEl = document.getElementById('permUpgradesModeHud');
+  if (list && list.length > 0) {
+    modeEl.textContent = '⭐ Permanent: ' + list.join(', ');
+  } else {
+    modeEl.textContent = '(no permanent upgrades yet — beat hard mode to earn them)';
+  }
+}
+
+// ===================== CARD/UPGRADE SYSTEM =====================
+// RUN upgrades (last until death)
+// extraShots: in phase 2 (asPih) you already fire 3 spread shots — extraShots adds ON TOP of those,
+// so "+2 extra" means 5 total bullets, which is fair and works in both phases.
+const RUN_UPGRADES = [
+  // ---- COMMON ----
+  { id:'hp_full',       icon:'❤️‍🔥', name:'Pih Blessing',      rarity:'common',
+    desc:'+35 max HP, heal to new max',
+    apply: p => { p.maxHp += 35; p.hp = Math.min(p.hp + 35, p.maxHp); } },
+
+  { id:'heal_25',       icon:'💊',  name:'Scuffed Medkit',    rarity:'common',
+    desc:'Restore 25 HP right now',
+    apply: p => { p.hp = Math.min(p.hp + 25, p.maxHp); } },
+
+  { id:'speed_boost',   icon:'💨',  name:'Turbo Trotters',    rarity:'common',
+    desc:'+18% movement speed',
+    apply: p => { p.speed *= 1.18; } },
+
+  { id:'fire_fast',     icon:'🔫',  name:'Rapid Snout',       rarity:'common',
+    desc:'+20% fire rate (fires more often)',
+    apply: p => { p.shootDelay = Math.max(2, Math.round(p.shootDelay * 0.80)); } },
+
+  { id:'max_hp_big',    icon:'💖',  name:'Swole Pih',         rarity:'common',
+    desc:'+50 max HP',
+    apply: p => { p.maxHp += 50; } },
+
+  { id:'damage_up',     icon:'⚔️',  name:'Mean Oink',         rarity:'common',
+    desc:'+25% bullet damage',
+    apply: p => { p.bulletDmg = (p.bulletDmg||1) * 1.25; } },
+
+  { id:'invuln_longer', icon:'🌀',  name:'Ghost Trot',        rarity:'common',
+    desc:'Invincibility frames last 60% longer',
+    apply: p => { p.invincibilityMult = (p.invincibilityMult||1) * 1.6; } },
+
+  { id:'big_bullets',   icon:'🟠',  name:'Chonky Bullets',    rarity:'common',
+    desc:'Bullets are larger (+20% dmg, bigger hitbox)',
+    apply: p => { p.bulletSize = (p.bulletSize||1) + 0.35; p.bulletDmg = (p.bulletDmg||1) * 1.2; } },
+
+  // ---- RARE ----
+  { id:'extra_shots',   icon:'🔱',  name:'Extra Oinks',       rarity:'rare',
+    desc:'+2 extra bullets per shot (works in all phases)',
+    apply: p => { p.extraShots = (p.extraShots||0) + 2; } },
+
+  { id:'shield',        icon:'🛡️',  name:'Pork Rind Shield',  rarity:'rare',
+    desc:'25% chance to block any hit',
+    apply: p => { p.shieldChance = Math.min(0.60, (p.shieldChance||0) + 0.25); } },
+
+  { id:'hp_regen',      icon:'🩹',  name:'Oink Regen',        rarity:'rare',
+    desc:'Regenerate ~1.8 HP/sec over time',
+    apply: p => { p.regen = (p.regen||0) + 0.03; } },
+
+  { id:'hp_steal',      icon:'🩸',  name:'Vampire Pih',       rarity:'rare',
+    desc:'Heal 4 HP on each enemy kill',
+    apply: p => { p.hpOnKill = (p.hpOnKill||0) + 4; } },
+
+  { id:'piercing',      icon:'🗡️',  name:'Pih Spit',          rarity:'rare',
+    desc:'Bullets pierce through one enemy',
+    apply: p => { p.piercing = true; } },
+
+  { id:'burst',         icon:'💥',  name:'Snout Burst',       rarity:'rare',
+    desc:'Every 10th shot fires a burst of 5',
+    apply: p => { p.burstEvery = Math.max(5, (p.burstEvery||999) - 3); } },
+
+  // ---- EPIC ----
+  { id:'fire_fast_epic',icon:'⚡',  name:'Lightning Snout',   rarity:'epic',
+    desc:'+35% fire rate — feels noticeably faster',
+    apply: p => { p.shootDelay = Math.max(2, Math.round(p.shootDelay * 0.65)); } },
+
+  { id:'damage_epic',   icon:'🔥',  name:'Pih Inferno',       rarity:'epic',
+    desc:'+50% bullet damage',
+    apply: p => { p.bulletDmg = (p.bulletDmg||1) * 1.50; } },
+
+  { id:'shield_epic',   icon:'✨',  name:'Oink Barrier',      rarity:'epic',
+    desc:'40% chance to block any hit + small speed boost',
+    apply: p => { p.shieldChance = Math.min(0.70, (p.shieldChance||0) + 0.40); p.speed *= 1.08; } },
+
+  { id:'hp_full_epic',  icon:'💗',  name:'Full Pigout',       rarity:'epic',
+    desc:'Full heal + +60 max HP',
+    apply: p => { p.maxHp += 60; p.hp = p.maxHp; } },
+];
+
+// PERMANENT upgrades — awarded after hard/pih mode win
+// Hard = 1 pick, PIH = 2 picks
+const PERM_UPGRADE_POOL = [
+  { id:'perm_hp',       icon:'💪', name:'Iron Snout',    desc:'+10% max HP on all runs',
+    apply: () => { permUpgrades.hpMult = +(permUpgrades.hpMult * 1.10).toFixed(3); } },
+  { id:'perm_armor',    icon:'🛡️', name:'Rind Armor',    desc:'-8% incoming damage permanently',
+    apply: () => { permUpgrades.incomingDmgMult = +(permUpgrades.incomingDmgMult * 0.92).toFixed(3); } },
+  { id:'perm_fire',     icon:'⚡', name:'Quick Hooves',  desc:'+7% fire rate permanently',
+    apply: () => { permUpgrades.fireRateMult = +(permUpgrades.fireRateMult * 0.93).toFixed(3); } },
+  { id:'perm_spd',      icon:'🌪️', name:'Oink Drift',    desc:'+7% movement speed permanently',
+    apply: () => { permUpgrades.speedMult = +(permUpgrades.speedMult * 1.07).toFixed(3); } },
+  { id:'perm_dmg',      icon:'🔥', name:'Pih Fury',      desc:'+8% bullet damage permanently',
+    apply: () => { permUpgrades.playerBulletDmg = +(permUpgrades.playerBulletDmg * 1.08).toFixed(3); } },
+  { id:'perm_start_hp', icon:'❤️', name:'Tough Snout',   desc:'+15 starting HP permanently',
+    apply: () => { permUpgrades.startHpBonus += 15; } },
+];
+const PERM_MAX_STACKS = 5;
+
+let pendingCardCallback = null;
+let cardType = 'run';
+// For PIH mode: give 2 perm picks in sequence
+let permPicksRemaining = 0;
+
+function showCardChoice(type, callback) {
+  cardType = type;
+  pendingCardCallback = callback;
+  const isPerm = type === 'perm';
+  const pool = isPerm ? PERM_UPGRADE_POOL : RUN_UPGRADES;
+
+  const shuffled = [...pool].sort(() => Math.random()-0.5);
+  const filtered = isPerm
+    ? shuffled.filter(c => (permUpgrades.list||[]).filter(n => n === c.name).length < PERM_MAX_STACKS)
+    : shuffled;
+
+  // PIH mode gets weighted perm picks — rarer/better upgrades appear more often
+  let picks;
+  if (isPerm && difficulty === 'pih' && filtered.length > 0) {
+    // assign weights: later entries in pool are "better", boost their probability
+    const weights = filtered.map((_, i) => 1 + i * 0.8); // e.g. 1, 1.8, 2.6, 3.4...
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    const chosen = [];
+    const remaining = [...filtered];
+    const remainW = [...weights];
+    for (let pick = 0; pick < Math.min(3, remaining.length); pick++) {
+      const r = Math.random() * remainW.reduce((a, b) => a + b, 0);
+      let cum = 0;
+      for (let j = 0; j < remaining.length; j++) {
+        cum += remainW[j];
+        if (r <= cum) { chosen.push(remaining[j]); remaining.splice(j, 1); remainW.splice(j, 1); break; }
+      }
+    }
+    picks = chosen;
+  } else {
+    picks = filtered.slice(0, 3);
+  }
+
+  const row = document.getElementById('cardRow');
+  row.innerHTML = '';
+
+  const pihMode = difficulty === 'pih';
+  document.getElementById('cardTitle').textContent = isPerm
+    ? (permPicksRemaining > 0 ? `★ PIH REWARD — PICK ${2 - permPicksRemaining + 1} OF 2 ★` : '★ PERMANENT UPGRADE ★')
+    : 'CHOOSE AN UPGRADE';
+  document.getElementById('cardSubtitle').textContent = isPerm
+    ? (pihMode && permPicksRemaining > 0
+        ? 'You conquered PIH MODE. You earned two permanent upgrades.'
+        : 'This upgrade carries across ALL runs forever.')
+    : 'Pick one card. It lasts until you die.';
+  document.getElementById('cardSkipTxt').style.display = isPerm ? 'none' : 'block';
+
+  picks.forEach((card, i) => {
+    const div = document.createElement('div');
+    const rarityClass = isPerm ? 'permanent' : ('rarity-' + (card.rarity || 'common'));
+    div.className = 'upgrade-card ' + rarityClass;
+    div.innerHTML = `<div class="card-icon">${card.icon}</div>
+      <div class="card-name">${card.name}</div>
+      <div class="card-desc">${card.desc}</div>
+      <div class="card-tag">${isPerm ? '★ PERMANENT' : (card.rarity || 'common').toUpperCase()}</div>`;
+    div.onclick = () => selectCard(card, isPerm);
+    row.appendChild(div);
+
+    // staggered slide-up animation with flip sound
+    setTimeout(() => {
+      div.classList.add('revealed');
+      audioPlay('cardFlip');
+    }, i * 160);
+  });
+
+  gameRunning = false;
+  document.getElementById('cardScreen').style.display = 'flex';
+}
+
+function selectCard(card, isPerm) {
+  if (isPerm) {
+    card.apply();
+    if (!permUpgrades.list) permUpgrades.list = [];
+    permUpgrades.list.push(card.name);
+    savePermUpgrades();
+    updatePermUpgradesUI();
+    audioPlay('permUpgrade');
+
+    // PIH mode: if second pick still pending, show another perm card
+    if (permPicksRemaining > 0) {
+      permPicksRemaining--;
+      setTimeout(() => showCardChoice('perm', pendingCardCallback), 300);
+      return;
+    }
+  } else {
+    if (player) card.apply(player);
+    audioPlay('powerup');
+  }
+  hideCardScreen();
+}
+
+function skipCards() {
+  permPicksRemaining = 0;
+  hideCardScreen();
+}
+
+function hideCardScreen() {
+  document.getElementById('cardScreen').style.display = 'none';
+  gameRunning = true;
+  if (pendingCardCallback) { pendingCardCallback(); pendingCardCallback = null; }
+  updatePermUpgradesUI();
+  requestAnimationFrame(loop);
+}
+
+// ===================== STATE =====================
+let player, bullets, enemyBullets, boss, particles;
+let phase = 0;
+let gameRunning = false;
+let frameCount = 0;
+let keys = {};
+let mouse = { x: W/2, y: H/2, down: false };
+let shootCooldown = 0;
+let phaseTransitioning = false;
+let endlessLoop = 0;
+
+// Phase 2 gauntlet state
+let gauntletTimeLeft = 0;
+let gauntletActive = false;
+let gauntletSpawnTimer = 0;
+let gauntletEndTimeouts = [];
+
+// wave system
+let wave = 0;
+let waveEnemies = [];
+let waveClearing = false;
+
+// survival
+let survivalWave = 0;
+let survivalStartTime = 0;
+let survivalBestWave = parseInt(localStorage.getItem('pih_best_wave') || '0');
+let survivalBestTime = parseInt(localStorage.getItem('pih_best_time') || '0');
+
+// boss rush
+let bossRushRound = 0;
+
+// card triggers: wave intervals to offer cards
+let nextCardWave = 3; // in survival, offer a card every N waves
+
+const PHASES = [
+  { name: 'PHASE 1: FACE THE PIH', desc: 'The pih is your enemy.\nDestroy it.', color: '#ff3300' },
+  { name: 'PHASE 2: YOU ARE THE PIH', desc: 'You have become the pih.\nSurvive the onslaught.', color: '#ff9900' },
+  { name: 'PHASE 3: PIH ALLIANCE', desc: 'The pih fights with you.\nDestroy the final enemy together.', color: '#ffcc00' },
+];
+
+// ===================== PIH IMAGE =====================
+function drawPih(x, y, size, angle=0, alpha=1, tint=null) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  if (tint && settings.glow) ctx.filter = `drop-shadow(0 0 8px ${tint})`;
+  if (pihImg.complete && pihImg.naturalWidth > 0) {
+    ctx.drawImage(pihImg, -size/2, -size/2, size, size);
+  } else {
+    ctx.fillStyle = tint || '#fff';
+    ctx.font = `${size}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🐷', 0, 0);
+  }
+  ctx.restore();
+}
+
+// ===================== PARTICLES =====================
+function spawnParticles(x, y, color, count=8) {
+  if (!settings.particles) return;
+  const mult = PARTICLE_MULT[settings.particleCount] || 1;
+  const actual = Math.round(count * mult);
+  for (let i = 0; i < actual; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd = 1 + Math.random() * 4;
+    particles.push({ x, y, vx: Math.cos(angle)*spd, vy: Math.sin(angle)*spd, life: 1, decay: 0.03+Math.random()*0.05, color, size: 2+Math.random()*4 });
+  }
+}
+
+function updateParticles() {
+  for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= p.decay; }
+  particles = particles.filter(p => p.life > 0);
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ===================== PLAYER =====================
+function initPlayer(asPih = false) {
+  const d = getDiff();
+  const hp = d.playerHp + permUpgrades.startHpBonus;
+  return {
+    x: W/2, y: H - 80,
+    r: asPih ? 20 : 9,
+    hp, maxHp: hp,
+    speed: d.playerSpeed,
+    asPih,
+    invincible: 0,
+    invincibilityMult: 1,
+    shootDelay: d.playerFireRate,
+    bulletSize: 1,
+    bulletDmg: permUpgrades.playerBulletDmg,
+    shieldChance: permUpgrades.shieldChance || 0,
+    extraShots: permUpgrades.multishot || 0,
+    regen: 0,
+    hpOnKill: 0,
+    burstEvery: 999,
+    piercing: false,
+    shotCount: 0,
+  };
+}
+
+function isKeyDown(action) {
+  const k = settings.keybinds[action];
+  if (action === 'up')    return keys[k] || keys['ArrowUp'];
+  if (action === 'down')  return keys[k] || keys['ArrowDown'];
+  if (action === 'left')  return keys[k] || keys['ArrowLeft'];
+  if (action === 'right') return keys[k] || keys['ArrowRight'];
+  if (action === 'shoot') return keys[k] || mouse.down;
+  return false;
+}
+
+function updatePlayer() {
+  const spd = player.speed;
+  if (isKeyDown('left'))  player.x -= spd;
+  if (isKeyDown('right')) player.x += spd;
+  if (isKeyDown('up'))    player.y -= spd;
+  if (isKeyDown('down'))  player.y += spd;
+  player.x = Math.max(player.r, Math.min(W-player.r, player.x));
+  player.y = Math.max(player.r, Math.min(H-player.r, player.y));
+  if (player.invincible > 0) player.invincible--;
+  // regen
+  if (player.regen && frameCount % 60 === 0) {
+    player.hp = Math.min(player.maxHp, player.hp + player.regen * 60);
+  }
+}
+
+function drawPlayer() {
+  if (player.asPih) {
+    const flicker = player.invincible > 0 && Math.floor(frameCount/4)%2 === 0;
+    drawPih(player.x, player.y, 50, frameCount*0.03, flicker ? 0.4 : 1, '#00ffcc');
+  } else {
+    if (player.invincible > 0 && Math.floor(frameCount/4)%2 === 0) return;
+    ctx.save();
+    ctx.fillStyle = '#00ffcc';
+    if (settings.glow) { ctx.shadowColor = '#00ffcc'; ctx.shadowBlur = 12; }
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+    ctx.fill();
+    if (settings.showHitbox) {
+      ctx.strokeStyle = 'rgba(255,255,0,0.8)'; ctx.lineWidth = 1.5;
+      ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const ang = Math.atan2(mouse.y-player.y, mouse.x-player.x);
+    ctx.strokeStyle = 'rgba(0,255,200,0.4)'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(player.x+Math.cos(ang)*25, player.y+Math.sin(ang)*25); ctx.stroke();
+    // shield indicator
+    if (player.shieldChance > 0) {
+      ctx.strokeStyle = `rgba(100,200,255,${player.shieldChance * 0.6})`;
+      ctx.lineWidth = 2; ctx.shadowColor = '#00ccff'; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 5, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+// ===================== SHOOTING =====================
+function tryShoot() {
+  if (shootCooldown > 0) return;
+  shootCooldown = player.shootDelay;
+  player.shotCount = (player.shotCount||0) + 1;
+  audioPlay('playerShoot');
+
+  const baseAng = player.asPih ? Math.atan2(mouse.y-player.y, mouse.x-player.x)
+                               : Math.atan2(mouse.y-player.y, mouse.x-player.x);
+  const bSize = (player.bulletSize || 1);
+  const bDmg = (player.bulletDmg || 1);
+
+  // check burst
+  const isBurst = player.burstEvery && player.shotCount % player.burstEvery === 0;
+
+  if (isBurst) {
+    for (let i = 0; i < 5; i++) {
+      const a = baseAng + (i-2)*0.22;
+      spawnPlayerBullet(player.x, player.y, Math.cos(a)*10, Math.sin(a)*10, bSize, bDmg);
+    }
+    return;
+  }
+
+  if (player.asPih) {
+    const offsets = [-0.2, 0, 0.2];
+    for (const offset of offsets) {
+      const a = baseAng + offset;
+      spawnPlayerBullet(player.x, player.y, Math.cos(a)*9, Math.sin(a)*9, bSize, bDmg);
+    }
+    // extra shots
+    for (let i = 0; i < (player.extraShots||0); i++) {
+      const a = baseAng + (Math.random()-0.5)*0.5;
+      spawnPlayerBullet(player.x, player.y, Math.cos(a)*9, Math.sin(a)*9, bSize, bDmg);
+    }
+  } else {
+    spawnPlayerBullet(player.x, player.y, Math.cos(baseAng)*10, Math.sin(baseAng)*10, bSize, bDmg);
+    for (let i = 0; i < (player.extraShots||0); i++) {
+      const a = baseAng + (i%2===0 ? 1 : -1) * (0.15 + i*0.1);
+      spawnPlayerBullet(player.x, player.y, Math.cos(a)*10, Math.sin(a)*10, bSize, bDmg);
+    }
+  }
+}
+
+function spawnPlayerBullet(x, y, vx, vy, sizeMultiplier=1, dmgMultiplier=1) {
+  bullets.push({
+    x, y, vx, vy,
+    r: (player.asPih ? 6 : 5) * sizeMultiplier,
+    color: player.asPih ? '#ff9900' : '#00ffcc',
+    fromPlayer: true,
+    dmg: 10 * dmgMultiplier,
+    piercing: player.piercing || false,
+    hits: 0,
+  });
+}
+
+// ===================== GAUNTLET (STORY PHASE 2) =====================
+function initGauntlet() {
+  const dur = difficulty === 'custom' ? 35 : (GAUNTLET_DURATION[difficulty] || 35);
+  gauntletTimeLeft = dur;
+  gauntletActive = true;
+  gauntletSpawnTimer = 0;
+  waveEnemies = [];
+  document.getElementById('gauntletTimerHud').style.display = 'block';
+  audioPlay('gauntletStart');
+}
+
+function updateGauntlet() {
+  if (!gauntletActive) return;
+  gauntletTimeLeft -= 1/60;
+  const display = Math.max(0, Math.ceil(gauntletTimeLeft));
+  const hud = document.getElementById('gauntletTimerHud');
+  hud.textContent = `SURVIVE: ${display}s`;
+  hud.style.color = display <= 5 ? '#ff3300' : '#ff9900';
+  document.getElementById('phaseNameHud').textContent = `PHASE 2 — SURVIVE ${display}s`;
+
+  const d = getDiff();
+  const dur = difficulty === 'custom' ? 35 : (GAUNTLET_DURATION[difficulty] || 35);
+  const elapsed = dur - gauntletTimeLeft;
+  const spawnRate = Math.max(35, 110 - elapsed * 2.5) / d.fireRateMult;
+  gauntletSpawnTimer++;
+  if (gauntletSpawnTimer >= spawnRate) {
+    gauntletSpawnTimer = 0;
+    spawnGauntletEnemy();
+  }
+
+  if (gauntletTimeLeft <= 0) {
+    gauntletActive = false;
+    document.getElementById('gauntletTimerHud').style.display = 'none';
+    waveEnemies = []; enemyBullets = [];
+    audioPlay('gauntletEnd');
+    phaseTransitioning = true;
+    setTimeout(() => {
+      phase = 2;
+      showPhaseLabel(PHASES[2].name, PHASES[2].color, () => {
+        startPhase(2);
+        phaseTransitioning = false;
+      });
+    }, 600);
+  }
+}
+
+function spawnGauntletEnemy() {
+  const d = getDiff();
+  const dur = difficulty === 'custom' ? 35 : (GAUNTLET_DURATION[difficulty] || 35);
+  const elapsed = dur - gauntletTimeLeft;
+  const diffScale = 1 + elapsed / dur * 0.6;
+
+  const edge = Math.floor(Math.random() * 3);
+  let x, y;
+  if (edge === 0) { x = 40 + Math.random()*(W-80); y = -30; }
+  else if (edge === 1) { x = -30; y = 40 + Math.random()*(H*0.5); }
+  else { x = W+30; y = 40 + Math.random()*(H*0.5); }
+
+  const hp = Math.floor(30 * d.bossHpMult * diffScale);
+  const spd = (0.7 + Math.random()*0.5) * d.speedMult * diffScale;
+  const fireRate = Math.floor(Math.max(25, 80 / d.fireRateMult / diffScale));
+  const colors = ['#ff3300','#ff66cc','#cc00ff','#ff9900','#00ccff','#ff0066'];
+
+  waveEnemies.push({
+    x, y, targetX: 60+Math.random()*(W-120), targetY: 40+Math.random()*(H*0.45),
+    moveTimer: Math.floor(Math.random()*60), attackTimer: Math.floor(Math.random()*fireRate),
+    fireRate, speed: spd, hp, maxHp: hp,
+    size: 24 + Math.random()*14, angle: Math.random()*Math.PI*2,
+    color: colors[Math.floor(Math.random()*colors.length)],
+    alive: true, isGauntlet: true,
+  });
+}
+
+// ===================== WAVE ENEMIES (SURVIVAL) =====================
+function spawnWave(waveNum) {
+  waveEnemies = []; waveClearing = false;
+  const d = getDiff();
+
+  // Early waves (0-4) are almost free: few slow enemies, long fire delay, low HP
+  const earlyEase = waveNum < 5 ? (1 - waveNum * 0.12) : 0; // 1.0 → 0.52 → 0 by wave 5
+  const lateWave = Math.max(0, waveNum - 4); // starts scaling after wave 5
+
+  const count = waveNum < 5
+    ? (d.waveBaseCount - 1 + waveNum)  // wave 0: base-1, wave 4: base+3
+    : Math.min(d.waveBaseCount + Math.floor(Math.log2(lateWave + 1) * 2.2), 15);
+
+  const speedScale = waveNum < 5
+    ? (0.55 + waveNum * 0.09) * d.speedMult   // 0.55→0.91 across first 5
+    : Math.min((0.95 + lateWave * d.waveScale * 0.14), 2.8) * d.speedMult;
+
+  const fireRate = waveNum < 5
+    ? Math.floor((90 - waveNum * 6) / d.fireRateMult)   // 90→66 frames, very slow
+    : Math.floor(Math.max(20, (64 - lateWave * 3.5)) / d.fireRateMult);
+
+  const hp = waveNum < 5
+    ? Math.floor((20 + waveNum * 8) * d.bossHpMult)     // 20→52, squishy
+    : Math.floor((52 + lateWave * 16) * d.bossHpMult);
+
+  for (let i = 0; i < count; i++) {
+    waveEnemies.push({
+      x: 60 + Math.random()*(W-120), y: 30 + Math.random()*(H*0.35),
+      targetX: 60+Math.random()*(W-120), targetY: 30+Math.random()*(H*0.35),
+      moveTimer: Math.floor(Math.random()*60),
+      attackTimer: Math.floor(Math.random()*fireRate + 30),
+      fireRate, speed: speedScale, hp, maxHp: hp,
+      size: Math.min(28 + waveNum * 2.5, 62),
+      angle: Math.random()*Math.PI*2,
+      color: ['#ff3300','#ff66cc','#cc00ff','#ff9900','#00ccff','#ff0066'][waveNum % 6],
+      alive: true,
+    });
+  }
+
+  showPhaseLabelQuick(`WAVE ${waveNum+1}`, '#ff9900');
+  const waveHud = document.getElementById('waveHud');
+  waveHud.style.display = 'block';
+  waveHud.textContent = `WAVE ${waveNum+1}  |  BEST: ${survivalBestWave}`;
+  document.getElementById('phaseNameHud').textContent = `SURVIVAL — WAVE ${waveNum+1}`;
+}
+
+function showPhaseLabelQuick(text, color) {
+  const el = document.getElementById('phaseLabel');
+  el.textContent = text; el.style.color = color; el.style.opacity = '1'; el.style.transition = 'opacity 0.4s';
+  setTimeout(() => { el.style.opacity = '0'; }, 1500);
+}
+
+function updateWaveEnemies() {
+  if (gameMode !== 'survival' && !(gameMode === 'story' && phase === 1)) return;
+
+  let allDead = true;
+  for (const e of waveEnemies) {
+    if (!e.alive) continue;
+    if (e.isGauntlet && !gauntletActive) { e.alive = false; continue; }
+    allDead = false;
+
+    e.angle += 0.03;
+    e.moveTimer--;
+    if (e.moveTimer <= 0) {
+      e.targetX = 60 + Math.random()*(W-120);
+      e.targetY = 30 + Math.random()*(H*0.4);
+      e.moveTimer = 40 + Math.floor(Math.random()*60);
+    }
+    e.x += (e.targetX - e.x) * 0.03 * e.speed;
+    e.y += (e.targetY - e.y) * 0.03 * e.speed;
+
+    e.attackTimer--;
+    if (e.attackTimer <= 0) {
+      e.attackTimer = e.fireRate;
+      audioPlay('enemyShoot');
+      const baseAng = Math.atan2(player.y-e.y, player.x-e.x);
+      // Scale spread shots carefully — only from wave 6+
+      const shots = (gameMode === 'survival' && wave >= 6) ? 3 : 1;
+      for (let i = 0; i < shots; i++) {
+        const spread = (i - Math.floor(shots/2)) * 0.22;
+        const spd = 2.2 + (gameMode === 'survival' ? Math.min(Math.max(0, wave - 4) * 0.4, 3.5) : 1);
+        spawnEnemyBullet(e.x, e.y, Math.cos(baseAng+spread)*spd, Math.sin(baseAng+spread)*spd, e.color, 6);
+      }
+      // radial only from wave 9+
+      if (gameMode === 'survival' && wave >= 9 && Math.random() < 0.22) {
+        for (let i = 0; i < 8; i++) {
+          const a = (i/8)*Math.PI*2 + e.angle;
+          spawnEnemyBullet(e.x, e.y, Math.cos(a)*2.2, Math.sin(a)*2.2, '#ff00ff', 5);
+        }
+      }
+    }
+  }
+
+  // gauntlet
+  if (gameMode === 'story' && phase === 1) {
+    waveEnemies = waveEnemies.filter(e => e.alive);
+    updateGauntlet();
+    return;
+  }
+
+  // survival wave clear
+  if (allDead && !waveClearing && gameMode === 'survival') {
+    waveClearing = true;
+    wave++;
+    survivalWave = wave;
+    if (wave > survivalBestWave) { survivalBestWave = wave; localStorage.setItem('pih_best_wave', wave); }
+
+    // offer card every 5 waves
+    if (wave % 5 === 0) {
+      gameRunning = false;
+      showCardChoice('run', () => {
+        setTimeout(() => spawnWave(wave), 1000);
+      });
+    } else {
+      setTimeout(() => spawnWave(wave), 1200);
+    }
+  }
+}
+
+function drawWaveEnemies() {
+  if (gameMode !== 'survival' && !(gameMode === 'story' && phase === 1)) return;
+  for (const e of waveEnemies) {
+    if (!e.alive) continue;
+    ctx.save();
+    ctx.translate(e.x, e.y); ctx.rotate(e.angle);
+    ctx.fillStyle = e.color;
+    if (settings.glow) { ctx.shadowColor = e.color; ctx.shadowBlur = 12; }
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i/8)*Math.PI*2;
+      const r2 = i%2===0 ? e.size/2 : e.size/3.5;
+      ctx[i===0?'moveTo':'lineTo'](Math.cos(a)*r2, Math.sin(a)*r2);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // hp bar
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(e.x-22, e.y-e.size/2-10, 44, 4);
+    ctx.fillStyle = e.color;
+    ctx.fillRect(e.x-22, e.y-e.size/2-10, 44*(e.hp/e.maxHp), 4);
+  }
+}
+
+function checkWaveCollisions() {
+  if (gameMode !== 'survival' && !(gameMode === 'story' && phase === 1)) return;
+  for (let i = bullets.length-1; i >= 0; i--) {
+    const b = bullets[i];
+    let hitAny = false;
+    for (const e of waveEnemies) {
+      if (!e.alive) continue;
+      if (Math.hypot(b.x-e.x, b.y-e.y) < e.size/2 + b.r) {
+        if (!b.piercing) { bullets.splice(i, 1); hitAny = true; }
+        e.hp -= b.dmg || 10;
+        spawnParticles(b.x, b.y, e.color, 4);
+        if (e.hp <= 0) {
+          e.alive = false;
+          spawnParticles(e.x, e.y, e.color, 16);
+          audioPlay('enemyDeath');
+          if (player.hpOnKill) player.hp = Math.min(player.maxHp, player.hp + player.hpOnKill);
+        }
+        if (hitAny) break;
+      }
+    }
+  }
+}
+
+// ===================== BOSS =====================
+function initBoss(p, rushRound=0) {
+  const d = getDiff();
+  const rushScale = 1 + rushRound * 0.25;
+  const endlessScale = 1 + endlessLoop * 0.35;
+  const totalScale = rushScale * endlessScale;
+
+  const configs = [
+    { hp: Math.floor(700 * d.bossHpMult * totalScale), x: W/2, y: 120, size: 80, speed: 1.4 * d.speedMult * rushScale, color: '#ff3300' },
+    { hp: Math.floor(500 * d.bossHpMult), x: W/2, y: 80, size: 60, speed: 2.2 * d.speedMult, color: '#ff9900' },
+    { hp: Math.floor(900 * d.bossHpMult * endlessScale), x: W/2, y: 100, size: 70, speed: 1.3 * d.speedMult, color: '#ffcc00' },
+  ];
+  const c = configs[p] || configs[0];
+  return { ...c, maxHp: c.hp, angle: 0, moveTimer: 0, targetX: W/2, targetY: c.y, attackTimer: 0, attackPattern: 0, phase: p, alive: true, pihAlly: null };
+}
+
+function updateBoss() {
+  if (!boss || !boss.alive) return;
+  boss.angle += 0.02;
+  boss.moveTimer--;
+  if (boss.moveTimer <= 0) {
+    boss.targetX = 60 + Math.random()*(W-120);
+    boss.targetY = 40 + Math.random()*(H*0.4);
+    boss.moveTimer = 60 + Math.floor(Math.random()*80);
+  }
+  boss.x += (boss.targetX - boss.x) * 0.03 * boss.speed;
+  boss.y += (boss.targetY - boss.y) * 0.03 * boss.speed;
+  boss.attackTimer--;
+  if (boss.attackTimer <= 0) {
+    fireBossPattern();
+    boss.attackPattern = (boss.attackPattern+1) % 4;
+    const baseRate = 40; // slightly slower base
+    boss.attackTimer = Math.floor(baseRate / getDiff().fireRateMult);
+  }
+}
+
+function fireBossPattern() {
+  const hpRatio = boss.hp / boss.maxHp;
+  const rage = hpRatio < 0.35;
+
+  switch(boss.attackPattern % (rage ? 5 : 4)) {
+    case 0: {
+      const count = rage ? 14 : 9;
+      for (let i = 0; i < count; i++) {
+        const a = (i/count)*Math.PI*2 + boss.angle;
+        spawnEnemyBullet(boss.x, boss.y, Math.cos(a)*3.2, Math.sin(a)*3.2, '#ff3300', 7);
+      }
+      break;
+    }
+    case 1: {
+      const shots = rage ? 5 : 3;
+      const baseAng = Math.atan2(player.y-boss.y, player.x-boss.x);
+      for (let i = 0; i < shots; i++) {
+        const spread = (i-Math.floor(shots/2))*0.20;
+        const spd = 3.8 + Math.random()*0.8;
+        spawnEnemyBullet(boss.x, boss.y, Math.cos(baseAng+spread)*spd, Math.sin(baseAng+spread)*spd, '#ff9900', 6);
+      }
+      break;
+    }
+    case 2: {
+      for (let i = 0; i < (rage ? 7 : 4); i++) {
+        const a = Math.random()*Math.PI*2;
+        spawnEnemyBullet(boss.x, boss.y, Math.cos(a)*3.5, Math.sin(a)*3.5, '#ffcc00', 5);
+      }
+      break;
+    }
+    case 3: {
+      for (let i = 0; i < 3; i++) {
+        const a = boss.angle + (i/3)*Math.PI*2;
+        spawnEnemyBullet(boss.x, boss.y, Math.cos(a)*2.2, Math.sin(a)*2.2, '#ff66cc', 8);
+      }
+      break;
+    }
+    case 4: {
+      for (let i = 0; i < 10; i++) {
+        spawnEnemyBullet(Math.random()*W, -10, 0, 2.5+Math.random()*2, '#ff0000', 6);
+      }
+      break;
+    }
+  }
+  audioPlay('enemyShoot');
+
+  if (phase === 2 && boss.pihAlly) {
+    const a = Math.atan2(boss.y-boss.pihAlly.y, boss.x-boss.pihAlly.x);
+    for (let i = -1; i <= 1; i++) {
+      bullets.push({ x: boss.pihAlly.x, y: boss.pihAlly.y, vx: Math.cos(a+i*0.2)*7, vy: Math.sin(a+i*0.2)*7, r:5, color:'#ffcc00', fromPlayer:true, dmg:10, hits:0 });
+    }
+  }
+}
+
+function spawnEnemyBullet(x, y, vx, vy, color, r=6) {
+  enemyBullets.push({ x, y, vx, vy, r, color });
+}
+
+function drawBoss() {
+  if (!boss || !boss.alive) return;
+  const hpRatio = boss.hp / boss.maxHp;
+  const rage = hpRatio < 0.35;
+
+  drawPih(boss.x, boss.y, boss.size*(1+(1-hpRatio)*0.12), boss.angle*(rage?3:1), 1, rage?'#ff0000':boss.color);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(boss.x-40, boss.y-boss.size/2-16, 80, 8);
+  ctx.fillStyle = hpRatio < 0.35 ? '#ff0000' : boss.color;
+  ctx.fillRect(boss.x-40, boss.y-boss.size/2-16, 80*hpRatio, 8);
+
+  if (phase === 2 && boss.pihAlly) {
+    const ally = boss.pihAlly;
+    ally.angle += 0.04;
+    ally.x += (ally.targetX - ally.x) * 0.04;
+    ally.y += (ally.targetY - ally.y) * 0.04;
+    if (Math.random() < 0.01) { ally.targetX = 40+Math.random()*(W-80); ally.targetY = H*0.3+Math.random()*(H*0.3); }
+    drawPih(ally.x, ally.y, 50, ally.angle, 1, '#ffcc00');
+    ctx.fillStyle = 'rgba(255,204,0,0.15)';
+    ctx.beginPath(); ctx.arc(ally.x, ally.y, 30, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+// ===================== BULLETS =====================
+function updateBullets() {
+  for (const b of bullets) { b.x += b.vx; b.y += b.vy; }
+  bullets = bullets.filter(b => b.x > -20 && b.x < W+20 && b.y > -20 && b.y < H+20);
+  for (const b of enemyBullets) { b.x += b.vx; b.y += b.vy; }
+  enemyBullets = enemyBullets.filter(b => b.x > -20 && b.x < W+20 && b.y > -20 && b.y < H+20);
+}
+
+function drawBullets() {
+  for (const b of bullets) {
+    ctx.save();
+    ctx.fillStyle = b.color;
+    if (settings.glow) { ctx.shadowColor = b.color; ctx.shadowBlur = 10; }
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  for (const b of enemyBullets) {
+    ctx.save();
+    ctx.fillStyle = b.color;
+    if (settings.glow) { ctx.shadowColor = b.color; ctx.shadowBlur = 8; }
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ===================== COLLISIONS =====================
+function dist(a, b) { return Math.hypot(a.x-b.x, a.y-b.y); }
+
+function checkCollisions() {
+  if (phase !== 1 && boss && boss.alive) {
+    for (let i = bullets.length-1; i >= 0; i--) {
+      const b = bullets[i];
+      if (dist(b, boss) < boss.size/2 + b.r) {
+        if (!b.piercing) bullets.splice(i, 1);
+        boss.hp -= b.dmg || 10;
+        spawnParticles(b.x, b.y, boss.color, 5);
+        audioPlay('bossHit');
+        if (boss.hp <= 0) { boss.alive = false; audioPlay('bossDefeated'); bossDefeated(); return; }
+      }
+    }
+  }
+  checkWaveCollisions();
+
+  if (player.invincible === 0) {
+    for (let i = enemyBullets.length-1; i >= 0; i--) {
+      const b = enemyBullets[i];
+      if (dist(b, player) < player.r + b.r) {
+        // shield check
+        if (player.shieldChance > 0 && Math.random() < player.shieldChance) {
+          enemyBullets.splice(i, 1);
+          spawnParticles(player.x, player.y, '#00ccff', 5);
+          continue;
+        }
+        enemyBullets.splice(i, 1);
+        const dmg = getDiff().dmg;
+        player.hp -= dmg;
+        const invFrames = Math.round(50 * (player.invincibilityMult || 1));
+        player.invincible = invFrames;
+        spawnParticles(player.x, player.y, '#ff3300', 8);
+        audioPlay('playerHit');
+        if (player.hp <= 0) { audioPlay('playerDeath'); playerDied(); return; }
+      }
+    }
+  }
+}
+
+// ===================== PHASE TRANSITIONS =====================
+function bossDefeated() {
+  spawnParticles(boss.x, boss.y, boss.color, 40);
+  audioPlay('phaseTransition');
+
+  if (gameMode === 'boss') {
+    bossRushRound++;
+    // offer card every 5 rounds
+    if (bossRushRound % 5 === 0) {
+      showCardChoice('run', () => {
+        showPhaseLabelQuick(`ROUND ${bossRushRound+1}`, '#ff9900');
+        setTimeout(() => {
+          bullets = []; enemyBullets = [];
+          boss = initBoss(0, bossRushRound);
+          document.getElementById('bossHpTxt').textContent = boss.maxHp;
+          document.getElementById('phaseNameHud').textContent = `PIH RUSH — ROUND ${bossRushRound+1}`;
+        }, 800);
+      });
+    } else {
+      showPhaseLabelQuick(`ROUND ${bossRushRound+1}`, '#ff9900');
+      setTimeout(() => {
+        bullets = []; enemyBullets = [];
+        boss = initBoss(0, bossRushRound);
+        document.getElementById('bossHpTxt').textContent = boss.maxHp;
+        document.getElementById('phaseNameHud').textContent = `PIH RUSH — ROUND ${bossRushRound+1}`;
+      }, 1800);
+    }
+    return;
+  }
+
+  phaseTransitioning = true;
+  // offer card between story phases 1→2 and 2→3
+  const doCard = (phase === 0);
+  if (doCard) {
+    showCardChoice('run', () => {
+      setTimeout(() => {
+        phase++;
+        if (phase >= 3) { endGame(true); return; }
+        showPhaseLabel(PHASES[phase].name, PHASES[phase].color, () => {
+          startPhase(phase);
+          phaseTransitioning = false;
+        });
+      }, 400);
+    });
+    phaseTransitioning = false; // card screen handles its own pause
+  } else {
+    setTimeout(() => {
+      phase++;
+      if (phase >= 3) { endGame(true); return; }
+      showPhaseLabel(PHASES[phase].name, PHASES[phase].color, () => {
+        startPhase(phase);
+        phaseTransitioning = false;
+      });
+    }, 800);
+  }
+}
+
+function startPhase(p) {
+  bullets = []; enemyBullets = [];
+  document.getElementById('phaseNameHud').textContent = PHASES[p].name;
+
+  if (p === 1) {
+    boss = null;
+    player = initPlayer(true);
+    waveEnemies = []; gauntletActive = false; gauntletTimeLeft = 0;
+    document.getElementById('bossHudGroup').style.display = 'none';
+    audioPlayMusic('phase2');
+    setTimeout(() => initGauntlet(), 400);
+  } else if (p === 2) {
+    // Cancel any still-pending gauntletEnd fanfare notes
+    gauntletEndTimeouts.forEach(t => clearTimeout(t));
+    gauntletEndTimeouts = [];
+    boss = initBoss(2);
+    player = initPlayer(false);
+    boss.pihAlly = { x: W*0.2, y: H*0.4, targetX: W*0.2, targetY: H*0.4, angle: 0 };
+    document.getElementById('bossHudGroup').style.display = '';
+    document.getElementById('bossHpTxt').textContent = boss.maxHp;
+    audioPlayMusic('phase3');
+  }
+  updateHUD();
+}
+
+function showPhaseLabel(text, color, callback) {
+  const el = document.getElementById('phaseLabel');
+  el.textContent = text; el.style.color = color; el.style.opacity = '1'; el.style.transition = 'opacity 0.5s';
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(callback, 600); }, 2200);
+}
+
+function updateHUD() {
+  const ppct = Math.max(0, player.hp/player.maxHp*100);
+  const bpct = boss ? Math.max(0, boss.hp/boss.maxHp*100) : 0;
+  document.getElementById('playerHpBar').style.width = ppct+'%';
+  document.getElementById('bossHpBar').style.width = bpct+'%';
+  document.getElementById('playerHpTxt').textContent = Math.max(0, Math.round(player.hp));
+  document.getElementById('bossHpTxt').textContent = boss ? Math.max(0, boss.hp) : '—';
+}
+
+// ===================== WIN / LOSE =====================
+const loseMsgs = [
+  "the pih consumed you",
+  "you were simply not built for this",
+  "the pih judges you. negatively.",
+  "ratio + you got destroyed by a pih",
+  "L bozo. skill issue detected.",
+  "the pih offers no sympathy",
+  "maybe try easy mode (its ok)",
+];
+
+function playerDied() {
+  gameRunning = false;
+  audioStopMusic();
+  setTimeout(() => audioPlayMusic('lose'), 900);
+  document.getElementById('gauntletTimerHud').style.display = 'none';
+  document.getElementById('loseMsg').textContent = loseMsgs[Math.floor(Math.random()*loseMsgs.length)];
+
+  let scoreText = '';
+  if (gameMode === 'survival') {
+    const elapsed = Math.floor((Date.now()-survivalStartTime)/1000);
+    const mins = Math.floor(elapsed/60), secs = elapsed%60;
+    if (wave > survivalBestWave) { survivalBestWave = wave; localStorage.setItem('pih_best_wave', wave); }
+    if (elapsed > survivalBestTime) { survivalBestTime = elapsed; localStorage.setItem('pih_best_time', elapsed); }
+    scoreText = `Reached wave ${wave+1} — ${mins}:${String(secs).padStart(2,'0')} survived  |  Best: wave ${survivalBestWave}`;
+  } else if (gameMode === 'boss') {
+    scoreText = `Survived ${bossRushRound} round${bossRushRound!==1?'s':''} of PIH RUSH`;
+  } else {
+    const phaseNames = ['Phase 1: Fight The Pih', 'Phase 2: The Gauntlet', 'Phase 3: The Alliance'];
+    scoreText = `Fell during ${phaseNames[phase]||'Phase '+(phase+1)}`;
+  }
+  document.getElementById('loseScore').textContent = scoreText;
+  document.getElementById('loseScreen').style.display = 'flex';
+  document.getElementById('gameWrap').style.display = 'none';
+}
+
+function endGame(won) {
+  gameRunning = false;
+  audioStopMusic();
+  document.getElementById('gauntletTimerHud').style.display = 'none';
+
+  if (won) {
+    const isHardOrPih = difficulty === 'hard' || difficulty === 'pih';
+    const permAvailable = PERM_UPGRADE_POOL.some(c => (permUpgrades.list||[]).filter(n=>n===c.name).length < PERM_MAX_STACKS);
+
+    const doPermCard = isHardOrPih && permAvailable;
+    if (doPermCard) {
+      // PIH mode gets 2 picks; hard gets 1. permPicksRemaining tracks how many MORE after the first.
+      permPicksRemaining = difficulty === 'pih' ? 1 : 0;
+      showCardChoice('perm', () => {
+        setTimeout(() => audioPlayMusic('win'), 900);
+        document.getElementById('winMsg').textContent = 'YOU HAVE PASSED THE THREE TRIALS OF THE PIH';
+        document.getElementById('winScore').textContent = `Difficulty: ${getDiff().label}`;
+        document.getElementById('winScreen').style.display = 'flex';
+        document.getElementById('gameWrap').style.display = 'none';
+      });
+      document.getElementById('gameWrap').style.display = 'none';
+    } else {
+      setTimeout(() => audioPlayMusic('win'), 900);
+      document.getElementById('winMsg').textContent = gameMode === 'endless'
+        ? `LOOP ${endlessLoop+1} COMPLETE — THE PIH RESPECTS YOUR PERSISTENCE`
+        : 'YOU HAVE PASSED THE THREE TRIALS OF THE PIH';
+      document.getElementById('winScreen').style.display = 'flex';
+      document.getElementById('gameWrap').style.display = 'none';
+    }
+
+    // endless mode loops
+    if (gameMode === 'endless') {
+      endlessLoop++;
+      showCardChoice('run', () => {
+        document.getElementById('winScreen').style.display = 'none';
+        document.getElementById('gameWrap').style.display = 'block';
+        resetForEndlessLoop();
+      });
+    }
+  } else {
+    playerDied();
+  }
+}
+
+function resetForEndlessLoop() {
+  bullets = []; enemyBullets = []; particles = [];
+  phase = 0; phaseTransitioning = false;
+  boss = initBoss(0);
+  player.hp = player.maxHp; // refill HP between loops
+  document.getElementById('bossHudGroup').style.display = '';
+  document.getElementById('bossHpTxt').textContent = boss.maxHp;
+  document.getElementById('phaseNameHud').textContent = PHASES[0].name;
+  audioPlayMusic('phase1');
+  showPhaseLabel(`LOOP ${endlessLoop+1}`, '#ff9900', () => { gameRunning = true; loop(); });
+}
+
+// ===================== MAIN LOOP =====================
+function loop() {
+  if (!gameRunning) return;
+  frameCount++;
+
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  if (settings.bgGrid) {
+    ctx.strokeStyle = 'rgba(255,100,0,0.04)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y = 0; y < H; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  }
+
+  if (!phaseTransitioning) {
+    updatePlayer();
+    const needsBoss = gameMode === 'boss' || (gameMode !== 'survival' && phase !== 1);
+    if (needsBoss && boss) updateBoss();
+    updateWaveEnemies();
+    updateBullets();
+    checkCollisions();
+    if (shootCooldown > 0) shootCooldown--;
+    const shouldShoot = settings.autoFire ? (isKeyDown('shoot') || mouse.down) : mouse.down;
+    if (shouldShoot) tryShoot();
+  }
+
+  updateParticles();
+  drawParticles();
+  drawBullets();
+  const needsBossDraw = gameMode === 'boss' || (gameMode !== 'survival' && phase !== 1);
+  if (needsBossDraw && boss) drawBoss();
+  drawWaveEnemies();
+  drawPlayer();
+  updateHUD();
+
+  if (gameMode === 'survival') {
+    const elapsed = Math.floor((Date.now()-survivalStartTime)/1000);
+    const mins = Math.floor(elapsed/60), secs = elapsed%60;
+    const timerEl = document.getElementById('survivalTimer');
+    timerEl.style.display = 'block';
+    timerEl.textContent = `${mins}:${String(secs).padStart(2,'0')}`;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// ===================== INPUT =====================
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left;
+  mouse.y = e.clientY - rect.top;
+});
+canvas.addEventListener('mousedown', e => { ensureAudioCtx(); mouse.down = true; });
+canvas.addEventListener('mouseup', () => mouse.down = false);
+
+// ===================== MODE SELECT UI =====================
+function showModeSelect() {
+  ensureAudioCtx();
+  document.getElementById('titleScreen').style.display = 'none';
+  document.getElementById('modeScreen').style.display = 'flex';
+  // Only start title music if it isn't already playing
+  if (currentTrackKey !== 'title') audioPlayMusic('title');
+  updatePermUpgradesUI();
+}
+
+function backToTitle() {
+  document.getElementById('modeScreen').style.display = 'none';
+  document.getElementById('titleScreen').style.display = 'flex';
+}
+
+function selectMode(m) {
+  gameMode = m;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+  const el = document.getElementById('mode' + m.charAt(0).toUpperCase() + m.slice(1));
+  if (el) el.classList.add('selected');
+  ensureAudioCtx();
+  audioPlay('uiClick');
+}
+
+function selectDiff(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`.diff-btn[data-diff="${d}"]`).classList.add('selected');
+  document.getElementById('diffDesc').textContent = d === 'custom' ? customDiff.desc : DIFF[d].desc;
+  if (d === 'custom') {
+    document.getElementById('modeScreen').style.display = 'none';
+    document.getElementById('customDiffScreen').style.display = 'flex';
+  }
+  ensureAudioCtx();
+  audioPlay('uiClick');
+}
+
+function launchGame() {
+  ensureAudioCtx();
+  document.getElementById('modeScreen').style.display = 'none';
+  document.getElementById('gameWrap').style.display = 'block';
+  audioStopMusicInstant();
+
+  bullets = []; enemyBullets = []; particles = [];
+  wave = 0; waveEnemies = []; waveClearing = false;
+  phase = 0; frameCount = 0; phaseTransitioning = false;
+  bossRushRound = 0; endlessLoop = 0;
+  gauntletActive = false;
+  nextCardWave = 3;
+
+  document.getElementById('waveHud').style.display = 'none';
+  document.getElementById('survivalTimer').style.display = 'none';
+  document.getElementById('gauntletTimerHud').style.display = 'none';
+  updatePermUpgradesUI();
+
+  if (gameMode === 'survival') {
+    player = initPlayer(true);
+    boss = null;
+    survivalWave = 0;
+    survivalStartTime = Date.now();
+    gameRunning = true;
+    document.getElementById('bossHudGroup').style.display = 'none';
+    document.getElementById('phaseNameHud').textContent = 'SURVIVAL — WAVE 1';
+    setTimeout(() => audioPlayMusic('survival'), 600);
+    showPhaseLabel('YOU ARE THE PIH', '#ff9900', () => { spawnWave(0); loop(); });
+
+  } else if (gameMode === 'boss') {
+    player = initPlayer(false);
+    boss = initBoss(0, 0);
+    gameRunning = true;
+    document.getElementById('bossHudGroup').style.display = '';
+    document.getElementById('bossHpTxt').textContent = boss.maxHp;
+    document.getElementById('phaseNameHud').textContent = 'PIH RUSH — ROUND 1';
+    setTimeout(() => audioPlayMusic('bossRush'), 600);
+    showPhaseLabel('PIH RUSH', '#ff3300', () => { loop(); });
+
+  } else {
+    // story or endless
+    player = initPlayer(false);
+    boss = initBoss(0);
+    gameRunning = true;
+    document.getElementById('bossHudGroup').style.display = '';
+    document.getElementById('bossHpTxt').textContent = boss.maxHp;
+    document.getElementById('phaseNameHud').textContent = PHASES[0].name;
+    setTimeout(() => audioPlayMusic('phase1'), 600);
+    showPhaseLabel(gameMode === 'endless' ? 'ENDLESS PIH' : PHASES[0].name, PHASES[0].color, () => { loop(); });
+  }
+}
+
+function resetGame() {
+  audioStopMusicInstant();
+  setTimeout(() => audioPlayMusic('title', 1.2), 50);
+  document.getElementById('winScreen').style.display = 'none';
+  document.getElementById('loseScreen').style.display = 'none';
+  document.getElementById('gameWrap').style.display = 'none';
+  document.getElementById('modeScreen').style.display = 'flex';
+  updatePermUpgradesUI();
+}
+
+// ===================== START: play title music on first interaction =====================
+window.addEventListener('click', function startTitleAudio() {
+  ensureAudioCtx();
+  if (currentTrackKey !== 'title') audioPlayMusic('title');
+  window.removeEventListener('click', startTitleAudio);
+}, { once: true });
+
+// Try immediately (blocked by autoplay policy in most browsers, click above is the real trigger)
+try { ensureAudioCtx(); audioPlayMusic('title'); } catch(e) {}
+</script>
+</body>
+</html>

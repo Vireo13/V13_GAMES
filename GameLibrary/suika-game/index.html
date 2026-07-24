@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suika Game - Optimized</title>
+<style>
+  :root {
+    --bg-color: #fef3c7;
+    --card-bg: #fffbeb;
+    --border-color: #f59e0b;
+    --text-color: #78350f;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    font-family: var(--font);
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  .game-layout {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .canvas-wrapper {
+    position: relative;
+    background: #fff;
+    border: 4px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(120, 53, 15, 0.15);
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    cursor: crosshair;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 180px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  }
+
+  .card-label {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #b45309;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .card-val {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--text-color);
+  }
+
+  .preview-box {
+    width: 60px;
+    height: 60px;
+    margin: 8px auto 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn {
+    background: #f59e0b;
+    color: #fff;
+    border: none;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 800;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    transition: transform 0.15s, background-color 0.15s;
+  }
+
+  .btn:hover {
+    background: #d97706;
+    transform: translateY(-2px);
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(120, 53, 15, 0.85);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    gap: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 50;
+  }
+
+  .overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay h2 {
+    font-size: 32px;
+    font-weight: 900;
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+<body>
+
+<div class="game-layout">
+  <div class="canvas-wrapper">
+    <canvas id="gameCanvas" width="380" height="560"></canvas>
+    
+    <div class="overlay" id="gameOverModal">
+      <h2>GAME OVER!</h2>
+      <p style="font-size: 18px;">Score: <strong id="finalScore">0</strong></p>
+      <button class="btn" onclick="resetGame()" style="margin-top: 12px;">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="card">
+      <div class="card-label">Score</div>
+      <div class="card-val" id="score">0</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Best</div>
+      <div class="card-val" id="highScore">0</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Next</div>
+      <div class="preview-box" id="nextPreview"></div>
+    </div>
+
+    <button class="btn" onclick="resetGame()">RESET</button>
+  </div>
+</div>
+
+<script>
+// --- FRUIT DEFINITIONS ---
+const FRUITS = [
+  { name: 'Cherry',     radius: 14, color: '#ef4444', emoji: '🍒', score: 2 },
+  { name: 'Strawberry', radius: 20, color: '#f43f5e', emoji: '🍓', score: 4 },
+  { name: 'Grape',      radius: 28, color: '#a855f7', emoji: '🍇', score: 8 },
+  { name: 'Dekopon',    radius: 35, color: '#f97316', emoji: '🍊', score: 16 },
+  { name: 'Persimmon',  radius: 44, color: '#f59e0b', emoji: '🍊', score: 32 },
+  { name: 'Apple',      radius: 54, color: '#dc2626', emoji: '🍎', score: 64 },
+  { name: 'Pear',       radius: 65, color: '#84cc16', emoji: '🍐', score: 128 },
+  { name: 'Peach',      radius: 78, color: '#fda4af', emoji: '🍑', score: 256 },
+  { name: 'Pineapple',  radius: 92, color: '#eab308', emoji: '🍍', score: 512 },
+  { name: 'Melon',      radius: 108, color: '#22c55e', emoji: '🍈', score: 1024 },
+  { name: 'Watermelon', radius: 125, color: '#15803d', emoji: '🍉', score: 2048 }
+];
+
+const CANVAS_WIDTH = 380;
+const CANVAS_HEIGHT = 560;
+const DROP_HEIGHT = 60;
+const DANGER_LINE_Y = 100;
+
+// --- PRE-RENDERED EMOJI TEXTURES (PERFORMANCE BOOST) ---
+const fruitCanvases = FRUITS.map(fruit => {
+  const c = document.createElement('canvas');
+  const d = fruit.radius * 2 + 8;
+  c.width = d;
+  c.height = d;
+  const ctxOff = c.getContext('2d');
+
+  // Outer fill
+  ctxOff.fillStyle = fruit.color;
+  ctxOff.beginPath();
+  ctxOff.arc(d / 2, d / 2, fruit.radius, 0, Math.PI * 2);
+  ctxOff.fill();
+
+  // Stroke ring
+  ctxOff.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctxOff.lineWidth = Math.max(2, fruit.radius * 0.08);
+  ctxOff.stroke();
+
+  // Emoji
+  ctxOff.textAlign = 'center';
+  ctxOff.textBaseline = 'middle';
+  ctxOff.font = `${fruit.radius * 1.1}px sans-serif`;
+  ctxOff.fillText(fruit.emoji, d / 2, d / 2 + 2);
+
+  return c;
+});
+
+// --- MATTER.JS SETUP ---
+const { Engine, Bodies, Composite, Events } = Matter;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const engine = Engine.create({
+  gravity: { x: 0, y: 1.5 },
+  positionIterations: 6,
+  velocityIterations: 4
+});
+
+let activeFruits = [];
+let currentFruitTier = 0;
+let nextFruitTier = 0;
+let dropX = CANVAS_WIDTH / 2;
+let canDrop = true;
+let score = 0;
+let highScore = localStorage.getItem('suika_high_score') || 0;
+let isGameOver = false;
+let dangerTimer = 0;
+
+document.getElementById('highScore').textContent = highScore;
+
+// Container Boundaries
+const wallThickness = 60;
+const ground = Bodies.rectangle(CANVAS_WIDTH / 2, CANVAS_HEIGHT + wallThickness / 2 - 10, CANVAS_WIDTH, wallThickness, { isStatic: true, friction: 0.5 });
+const leftWall = Bodies.rectangle(-wallThickness / 2, CANVAS_HEIGHT / 2, wallThickness, CANVAS_HEIGHT * 2, { isStatic: true, friction: 0.5 });
+const rightWall = Bodies.rectangle(CANVAS_WIDTH + wallThickness / 2, CANVAS_HEIGHT / 2, wallThickness, CANVAS_HEIGHT * 2, { isStatic: true, friction: 0.5 });
+
+Composite.add(engine.world, [ground, leftWall, rightWall]);
+
+function getRandomSpawnTier() {
+  return Math.floor(Math.random() * 5);
+}
+
+function updateNextPreview() {
+  const container = document.getElementById('nextPreview');
+  const fruit = FRUITS[nextFruitTier];
+  container.innerHTML = `<span style="font-size: ${fruit.radius * 0.9}px;">${fruit.emoji}</span>`;
+}
+
+function spawnFruit(x, y, tier) {
+  const fruit = FRUITS[tier];
+  const circle = Bodies.circle(x, y, fruit.radius, {
+    restitution: 0.2,
+    friction: 0.1,
+    density: 0.002
+  });
+  circle.fruitTier = tier;
+  
+  Composite.add(engine.world, circle);
+  activeFruits.push(circle);
+  return circle;
+}
+
+// --- OPTIMIZED COLLISION ENGINE ---
+Events.on(engine, 'collisionStart', (event) => {
+  if (isGameOver) return;
+
+  const pairs = event.pairs;
+  for (let i = 0; i < pairs.length; i++) {
+    const { bodyA, bodyB } = pairs[i];
+
+    if (bodyA.fruitTier !== undefined && bodyB.fruitTier !== undefined) {
+      if (bodyA.fruitTier === bodyB.fruitTier) {
+        const tier = bodyA.fruitTier;
+        if (tier >= FRUITS.length - 1) continue;
+
+        if (bodyA.isMerging || bodyB.isMerging) continue;
+        bodyA.isMerging = true;
+        bodyB.isMerging = true;
+
+        const midX = (bodyA.position.x + bodyB.position.x) * 0.5;
+        const midY = (bodyA.position.y + bodyB.position.y) * 0.5;
+
+        // Cleanup tracked active list
+        activeFruits = activeFruits.filter(b => b !== bodyA && b !== bodyB);
+        Composite.remove(engine.world, [bodyA, bodyB]);
+
+        const nextTier = tier + 1;
+        spawnFruit(midX, midY, nextTier);
+
+        score += FRUITS[nextTier].score;
+        updateScore();
+      }
+    }
+  }
+});
+
+function updateScore() {
+  document.getElementById('score').textContent = score;
+  if (score > highScore) {
+    highScore = score;
+    document.getElementById('highScore').textContent = highScore;
+    localStorage.setItem('suika_high_score', highScore);
+  }
+}
+
+// --- INPUT LISTENERS ---
+canvas.addEventListener('pointermove', (e) => {
+  if (isGameOver) return;
+  const rect = canvas.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const radius = FRUITS[currentFruitTier].radius;
+  dropX = Math.max(radius + 10, Math.min(CANVAS_WIDTH - radius - 10, mouseX));
+});
+
+canvas.addEventListener('pointerdown', () => {
+  if (!canDrop || isGameOver) return;
+
+  canDrop = false;
+  spawnFruit(dropX, DROP_HEIGHT, currentFruitTier);
+
+  currentFruitTier = nextFruitTier;
+  nextFruitTier = getRandomSpawnTier();
+  updateNextPreview();
+
+  setTimeout(() => {
+    canDrop = true;
+  }, 450);
+});
+
+// --- RENDER & GAME LOOP WITH FIXED DELTA ---
+let lastTime = performance.now();
+
+function render(currentTime) {
+  const delta = Math.min((currentTime - lastTime) / 1000, 0.033); // Cap max frame time to avoid spiral of death
+  lastTime = currentTime;
+
+  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  // 1. Danger Line
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(0, DANGER_LINE_Y);
+  ctx.lineTo(CANVAS_WIDTH, DANGER_LINE_Y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 2. Drop Guide
+  if (canDrop && !isGameOver) {
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(dropX, DROP_HEIGHT);
+    ctx.lineTo(dropX, CANVAS_HEIGHT - 10);
+    ctx.stroke();
+
+    const fruitCanvas = fruitCanvases[currentFruitTier];
+    const r = FRUITS[currentFruitTier].radius;
+    ctx.drawImage(fruitCanvas, dropX - r - 4, DROP_HEIGHT - r - 4);
+  }
+
+  // 3. Fast Texture Rendering
+  let isOverflowing = false;
+
+  for (let i = 0; i < activeFruits.length; i++) {
+    const body = activeFruits[i];
+    const { x, y } = body.position;
+    const tier = body.fruitTier;
+    const r = FRUITS[tier].radius;
+    const fruitCanvas = fruitCanvases[tier];
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(body.angle);
+    ctx.drawImage(fruitCanvas, -r - 4, -r - 4);
+    ctx.restore();
+
+    if (y - r < DANGER_LINE_Y && Math.abs(body.velocity.y) < 0.2) {
+      isOverflowing = true;
+    }
+  }
+
+  if (isOverflowing) {
+    dangerTimer++;
+    if (dangerTimer > 90) {
+      triggerGameOver();
+    }
+  } else {
+    dangerTimer = Math.max(0, dangerTimer - 1);
+  }
+
+  // Step physics with fixed timestep
+  Engine.update(engine, 1000 / 60);
+
+  requestAnimationFrame(render);
+}
+
+function triggerGameOver() {
+  isGameOver = true;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('gameOverModal').classList.add('active');
+}
+
+function resetGame() {
+  for (let i = 0; i < activeFruits.length; i++) {
+    Composite.remove(engine.world, activeFruits[i]);
+  }
+  activeFruits = [];
+
+  score = 0;
+  dangerTimer = 0;
+  isGameOver = false;
+  canDrop = true;
+  updateScore();
+
+  currentFruitTier = getRandomSpawnTier();
+  nextFruitTier = getRandomSpawnTier();
+  updateNextPreview();
+
+  document.getElementById('gameOverModal').classList.remove('active');
+}
+
+// --- INIT ---
+currentFruitTier = getRandomSpawnTier();
+nextFruitTier = getRandomSpawnTier();
+updateNextPreview();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

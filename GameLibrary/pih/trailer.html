@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIH: THE RECKONING — Trailer</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #000;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  font-family: 'Share Tech Mono', monospace;
+  color: #fff;
+  cursor: none;
+}
+
+#trailerCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Skip hint */
+#skipHint {
+  position: absolute;
+  bottom: 22px;
+  right: 26px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  color: rgba(255,153,0,0.45);
+  letter-spacing: 2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+  z-index: 10;
+}
+
+/* Replay / enter button — shown after trailer ends */
+#endScreen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  z-index: 20;
+  background: transparent;
+}
+
+.end-btn {
+  background: linear-gradient(135deg, #ff6600, #cc3300);
+  border: 2px solid #ff9900;
+  color: #fff;
+  font-family: 'Russo One', sans-serif;
+  font-size: 1.1rem;
+  padding: 12px 36px;
+  cursor: pointer;
+  border-radius: 4px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.15s;
+  pointer-events: all;
+}
+.end-btn:hover { transform: scale(1.06); filter: brightness(1.25); }
+.end-btn.secondary {
+  background: transparent;
+  border-color: rgba(255,153,0,0.4);
+  color: rgba(255,153,0,0.7);
+  font-size: 0.85rem;
+}
+.end-btn.secondary:hover { border-color: #ff9900; color: #ff9900; }
+
+/* letterbox bars */
+#lbTop, #lbBottom {
+  position: absolute;
+  left: 0; right: 0;
+  height: 52px;
+  background: #000;
+  z-index: 5;
+  pointer-events: none;
+}
+#lbTop { top: 0; }
+#lbBottom { bottom: 0; }
+</style>
+</head>
+<body>
+
+<canvas id="trailerCanvas"></canvas>
+<div id="lbTop"></div>
+<div id="lbBottom"></div>
+<div id="skipHint">CLICK TO SKIP</div>
+
+<div id="endScreen">
+  <button class="end-btn" id="playBtn">PLAY NOW</button>
+  <button class="end-btn secondary" id="replayBtn">↺ WATCH AGAIN</button>
+</div>
+
+<script>
+// =====================================================================
+//  PIH: THE RECKONING — Intro Trailer
+//  All visuals: canvas + CSS.  Sound: wire up below marked // SOUND:
+//  localStorage key: 'pih_trailer_seen'  (set to '1' after first watch)
+// =====================================================================
+
+const canvas = document.getElementById('trailerCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+const W = () => canvas.width;
+const H = () => canvas.height;
+
+// ── PIH image ──
+const pihImg = new Image();
+pihImg.src = 'assets/pih_transparent.png';
+
+// ──────────────────────────────────────────────
+//  SOUND WIRING POINTS
+//  Replace the stub functions below with real
+//  audio calls once you've wired up your engine.
+// ──────────────────────────────────────────────
+function sound(key) {
+  // SOUND: map keys to your audioPlay() calls from index.html
+  // e.g.  if (key === 'impact')   audioPlay('bossHit');
+  // Keys used below:
+  //   'boom'           — deep cinematic hit (phase slams, title reveal)
+  //   'whoosh'         — fast swipe/transition between scenes
+  //   'bossRoar'       — boss entrance growl
+  //   'bulletSpray'    — rapid bullet spawn burst
+  //   'phaseStinger'   — rising sting (phase label reveal)
+  //   'gauntletAlarm'  — gauntlet countdown tension
+  //   'victoryChime'   — ascending fanfare at end card
+  //   'titleRumble'    — low rumble under title slam
+  console.log('[SOUND]', key); // remove this line once wired
+}
+
+// ──────────────────────────────────────────────
+//  TIMELINE
+//  Each scene is { duration (ms), draw(t, dt), enter(), exit() }
+//  t = 0..1 within scene,  elapsed = ms into scene
+// ──────────────────────────────────────────────
+
+let scenes = [];
+let sceneIdx = 0;
+let sceneStart = 0;
+let trailerDone = false;
+let lastTime = 0;
+let raf = null;
+
+// shared particle pool
+let particles = [];
+
+function spawnParticles(x, y, color, count, spdMin=1, spdMax=5, life=1, decay=0.025) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = spdMin + Math.random() * (spdMax - spdMin);
+    particles.push({ x, y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, life, decay: decay + Math.random()*0.01, color, size: 1.5 + Math.random()*4 });
+  }
+}
+
+function tickParticles() {
+  for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= p.decay; }
+  particles = particles.filter(p => p.life > 0);
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── helpers ──
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOut(t) { return 1 - Math.pow(1-t, 3); }
+function easeIn(t)  { return t * t * t; }
+function easeInOut(t) { return t < 0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+function clamp(v,a,b) { return Math.max(a, Math.min(b, v)); }
+
+function clearBlack(alpha=1) {
+  ctx.fillStyle = `rgba(0,0,0,${alpha})`;
+  ctx.fillRect(0, 0, W(), H());
+}
+
+function drawGrid(alpha, color='rgba(255,100,0,', size=40) {
+  ctx.save();
+  ctx.strokeStyle = color + alpha + ')';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W(); x += size) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H()); ctx.stroke(); }
+  for (let y = 0; y < H(); y += size) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W(),y); ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawPih(x, y, size, angle=0, alpha=1, glowColor=null) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  if (glowColor) { ctx.filter = `drop-shadow(0 0 ${size*0.18}px ${glowColor}) drop-shadow(0 0 ${size*0.08}px ${glowColor})`; }
+  if (pihImg.complete && pihImg.naturalWidth > 0) {
+    ctx.drawImage(pihImg, -size/2, -size/2, size, size);
+  } else {
+    // fallback emoji
+    ctx.font = `${size * 0.85}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🐷', 0, 0);
+  }
+  ctx.restore();
+}
+
+function drawTitle(alpha, scale=1, shake=0) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const sx = shake ? (Math.random()-0.5)*shake : 0;
+  const sy = shake ? (Math.random()-0.5)*shake : 0;
+  ctx.translate(W()/2 + sx, H()/2 + sy);
+  ctx.scale(scale, scale);
+
+  const fs = clamp(W() * 0.09, 32, 88);
+  ctx.font = `${fs}px 'Russo One', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // glow layers
+  ctx.shadowColor = '#ff6600'; ctx.shadowBlur = 40;
+  const grad = ctx.createLinearGradient(-W()*0.4, -20, W()*0.4, 20);
+  grad.addColorStop(0, '#ff6600');
+  grad.addColorStop(0.4, '#ffcc00');
+  grad.addColorStop(0.7, '#ff9900');
+  grad.addColorStop(1, '#ff3300');
+  ctx.fillStyle = grad;
+  ctx.fillText('PIH: THE RECKONING', 0, 0);
+  ctx.restore();
+}
+
+function drawSubtitle(text, y, alpha, size=null) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${size || clamp(W()*0.018, 11, 17)}px 'Share Tech Mono', monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff9900';
+  ctx.shadowColor = '#ff6600'; ctx.shadowBlur = 10;
+  ctx.fillText(text, W()/2, y);
+  ctx.restore();
+}
+
+function drawPhaseLabel(text, color, y, alpha, scale=1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W()/2, y);
+  ctx.scale(scale, scale);
+  const fs = clamp(W()*0.04, 20, 42);
+  ctx.font = `${fs}px 'Russo One', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = color; ctx.shadowBlur = 24;
+  ctx.fillStyle = color;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+// fake bullet field
+let fakeBullets = [];
+function spawnFakeBullets(count, color) {
+  for (let i = 0; i < count; i++) {
+    const edge = Math.floor(Math.random()*4);
+    let x, y;
+    if (edge===0) { x=Math.random()*W(); y=-10; }
+    else if (edge===1) { x=W()+10; y=Math.random()*H(); }
+    else if (edge===2) { x=Math.random()*W(); y=H()+10; }
+    else { x=-10; y=Math.random()*H(); }
+    const ang = Math.atan2(H()/2 - y, W()/2 - x) + (Math.random()-0.5)*1.2;
+    const spd = 2 + Math.random()*4;
+    fakeBullets.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, r: 3+Math.random()*5, color, life: 1 });
+  }
+}
+function tickFakeBullets() {
+  for (const b of fakeBullets) { b.x += b.vx; b.y += b.vy; }
+  fakeBullets = fakeBullets.filter(b => b.x > -40 && b.x < W()+40 && b.y > -40 && b.y < H()+40);
+}
+function drawFakeBullets() {
+  for (const b of fakeBullets) {
+    ctx.save();
+    ctx.fillStyle = b.color;
+    ctx.shadowColor = b.color; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+// fake enemy cluster
+function drawFakeEnemy(x, y, size, color, angle, alpha=1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y); ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.shadowColor = color; ctx.shadowBlur = 14;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i/8)*Math.PI*2;
+    const r = i%2===0 ? size/2 : size/3.5;
+    ctx[i===0?'moveTo':'lineTo'](Math.cos(a)*r, Math.sin(a)*r);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// hp bar
+function drawHpBar(x, y, w, h, pct, color) {
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(x, y, w, h);
+  const grad = ctx.createLinearGradient(x, 0, x+w, 0);
+  grad.addColorStop(0, color);
+  grad.addColorStop(1, '#fff4');
+  ctx.fillStyle = grad;
+  ctx.fillRect(x, y, w * pct, h);
+}
+
+// screen flash
+function flash(color, alpha) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha;
+  ctx.fillRect(0, 0, W(), H());
+  ctx.restore();
+}
+
+// ──────────────────────────────────────────────
+//  SCENE DEFINITIONS
+// ──────────────────────────────────────────────
+
+// Persistent state across scenes
+let pihAngle = 0;
+let pihScale = 0;
+let bossHpPct = 1;
+let phaseEnemies = [];
+
+function buildScenes() {
+  scenes = [
+
+  // ── 0: Black silence  ── 800ms
+  {
+    duration: 800,
+    enter() { particles = []; fakeBullets = []; },
+    draw(t) {
+      clearBlack();
+      // SOUND: (silence — anticipation)
+    }
+  },
+
+  // ── 1: PIH fades in from void ── 2200ms
+  {
+    duration: 2200,
+    enter() { pihAngle = 0; pihScale = 0; },
+    draw(t, el) {
+      clearBlack();
+      drawGrid(0.018 * t);
+      pihAngle += 0.008;
+      const fadeIn = easeOut(clamp(t * 3, 0, 1));
+      const bob = Math.sin(el / 600) * 6;
+      const s = lerp(0, clamp(W() * 0.28, 100, 240), easeOut(clamp(t * 2, 0, 1)));
+      // ambient glow pool
+      ctx.save();
+      ctx.globalAlpha = fadeIn * 0.18;
+      const gp = ctx.createRadialGradient(W()/2, H()/2, 0, W()/2, H()/2, s * 1.6);
+      gp.addColorStop(0, '#ff6600'); gp.addColorStop(1, 'transparent');
+      ctx.fillStyle = gp; ctx.fillRect(0, 0, W(), H());
+      ctx.restore();
+
+      drawPih(W()/2, H()/2 + bob, s, pihAngle, fadeIn, '#ff6600');
+
+      if (t > 0.7) {
+        drawSubtitle('// a bullet hell of profound stupidity //',
+          H()/2 + s*0.72 + bob, easeOut((t - 0.7) / 0.3) * 0.6);
+      }
+      // SOUND: at t≈0 → fade in low ambient drone
+    }
+  },
+
+  // ── 2: Title SLAM ── 1600ms
+  {
+    duration: 3200,
+    enter() {
+      sound('boom');
+      sound('titleRumble');
+      spawnParticles(W()/2, H()/2, '#ff6600', 60, 2, 12);
+      spawnParticles(W()/2, H()/2, '#ffcc00', 30, 1, 8);
+    },
+    draw(t, el) {
+      clearBlack();
+      drawGrid(0.035 * easeOut(t));
+      tickParticles(); drawParticles();
+
+      const slam = easeOut(clamp(t * 4, 0, 1));
+      const shake = t < 0.15 ? (1-t/0.15) * 14 : 0;
+
+      // background glow
+      ctx.save();
+      ctx.globalAlpha = 0.12 * slam;
+      const bg = ctx.createRadialGradient(W()/2, H()/2, 0, W()/2, H()/2, W()*0.6);
+      bg.addColorStop(0, '#ff6600'); bg.addColorStop(1, 'transparent');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W(), H());
+      ctx.restore();
+
+      // flicker on the title
+      const flicker = t > 0.5 && Math.random() < 0.04 ? 0.6 : 1;
+      drawTitle(slam * flicker, 1 + (1-slam)*0.4, shake);
+
+      // fade in subtitle
+      if (t > 0.5) {
+        drawSubtitle('// a bullet hell of profound stupidity //',
+          H()/2 + clamp(W()*0.07, 44, 80), easeOut((t-0.5)/0.5) * 0.7);
+      }
+    }
+  },
+
+  // ── 3: "STORY MODE" card — Phase 1 intro ── 1800ms
+  {
+    duration: 3000,
+    enter() {
+      sound('whoosh');
+      fakeBullets = [];
+      bossHpPct = 1;
+    },
+    draw(t, el) {
+      clearBlack();
+      drawGrid(0.04);
+
+      // boss pih — looming at top
+      pihAngle += 0.025;
+      const bossSize = clamp(W()*0.22, 90, 200);
+      const bossY = lerp(-bossSize, H()*0.28, easeOut(clamp(t*2,0,1)));
+      drawPih(W()/2, bossY, bossSize, pihAngle, 1, '#ff3300');
+
+      // shrinking hp bar
+      bossHpPct = Math.max(0.1, 1 - t * 0.5);
+      drawHpBar(W()/2 - 100, bossY + bossSize*0.58, 200, 10, bossHpPct, '#ff3300');
+
+      // player dot shooting up
+      const playerY = H() * 0.8;
+      ctx.save();
+      ctx.fillStyle = '#00ffcc'; ctx.shadowColor = '#00ffcc'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(W()/2, playerY, 8, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+
+      // fake player bullets
+      if (el % 120 < 2) {
+        fakeBullets.push({ x: W()/2, y: playerY, vx: (Math.random()-0.5)*1.5, vy: -9, r: 5, color:'#00ffcc', life:1 });
+      }
+      tickFakeBullets(); drawFakeBullets();
+
+      // phase label
+      if (t > 0.35) {
+        drawPhaseLabel('PHASE 1: FACE THE PIH', '#ff3300',
+          H()*0.58, easeOut((t-0.35)/0.3));
+      }
+      // SOUND: at enter → sound('whoosh'); at t≈0.35 → sound('phaseStinger')
+    }
+  },
+
+  // ── 4: "PHASE 1" — bullet hell burst ── 2000ms
+  {
+    duration: 3000,
+    enter() {
+      sound('bossRoar');
+      sound('bulletSpray');
+      fakeBullets = [];
+      spawnParticles(W()/2, H()*0.25, '#ff3300', 40, 2, 10);
+    },
+    draw(t, el) {
+      clearBlack(0.7); // motion trail
+      drawGrid(0.04);
+      tickParticles(); drawParticles();
+
+      pihAngle += 0.04;
+      const rage = t > 0.5;
+      const bossSize = clamp(W()*0.2, 80, 180);
+      const bossY = H()*0.22 + Math.sin(el/300)*18;
+      drawPih(W()/2, bossY, bossSize, pihAngle*(rage?2.5:1), 1, rage?'#ff0000':'#ff3300');
+
+      // radial bullet spray from boss
+      if (el % 18 < 2) {
+        const count = rage ? 12 : 8;
+        for (let i = 0; i < count; i++) {
+          const a = (i/count)*Math.PI*2 + pihAngle;
+          const spd = 3.2 + Math.random();
+          fakeBullets.push({ x: W()/2, y: bossY, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, r:6, color:rage?'#ff0000':'#ff3300', life:1 });
+        }
+      }
+      // aimed bullets at player area
+      if (el % 55 < 2) {
+        const px = W()*0.35 + Math.random()*W()*0.3;
+        const py = H()*0.78;
+        const ang = Math.atan2(py - bossY, px - W()/2) + (Math.random()-0.5)*0.3;
+        fakeBullets.push({ x: W()/2, y: bossY, vx: Math.cos(ang)*4.5, vy: Math.sin(ang)*4.5, r:7, color:'#ff9900', life:1 });
+      }
+      tickFakeBullets(); drawFakeBullets();
+
+      // player (dodging)
+      const px = W()/2 + Math.sin(el/250)*W()*0.2;
+      const py = H()*0.78 + Math.cos(el/400)*40;
+      ctx.save();
+      ctx.fillStyle = '#00ffcc'; ctx.shadowColor='#00ffcc'; ctx.shadowBlur=14;
+      ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+
+      bossHpPct = Math.max(0.02, 1 - t*0.8);
+      drawHpBar(W()/2-100, bossY+bossSize*0.58, 200, 10, bossHpPct, '#ff3300');
+
+      flash('#ff0000', rage ? 0.04 : 0);
+      // SOUND: at enter → sound('bossRoar'); each bullet spawn → sound('bulletSpray')
+    }
+  },
+
+  // ── 5: Phase slam — PHASE 2 ── 1400ms
+  {
+    duration: 1500,
+    enter() {
+      sound('boom');
+      sound('phaseStinger');
+      fakeBullets = [];
+      spawnParticles(W()/2, H()/2, '#ff9900', 80, 3, 14);
+      spawnParticles(W()/2, H()/2, '#ffcc00', 40, 2, 8);
+    },
+    draw(t) {
+      clearBlack();
+      drawGrid(0.06 * (1-t));
+      tickParticles(); drawParticles();
+      flash('#ff9900', easeOut(1-t)*0.35);
+      const s = easeOut(clamp(t*3,0,1));
+      drawPhaseLabel('PHASE 2:', '#ff9900', H()/2 - 28, s, 1 + (1-s)*0.5);
+      if (t > 0.2) {
+        drawPhaseLabel('YOU ARE THE PIH', '#ffcc00', H()/2 + 24,
+          easeOut((t-0.2)/0.3), 1 + (1-easeOut((t-0.2)/0.3))*0.3);
+      }
+    }
+  },
+
+  // ── 6: Gauntlet scene — you ARE the pih ── 2200ms
+  {
+    duration: 3000,
+    enter() {
+      sound('gauntletAlarm');
+      sound('bulletSpray');
+      fakeBullets = [];
+      phaseEnemies = [];
+      for (let i = 0; i < 7; i++) {
+        phaseEnemies.push({
+          x: 60 + Math.random()*(canvas.width-120),
+          y: 40 + Math.random()*(canvas.height*0.45),
+          tx: 0, ty: 0, mt: Math.random()*60,
+          spd: 0.8 + Math.random()*0.6,
+          size: 24+Math.random()*20,
+          angle: Math.random()*Math.PI*2,
+          ft: Math.floor(40+Math.random()*50),
+          color: ['#ff3300','#ff66cc','#cc00ff','#ff9900','#00ccff'][Math.floor(Math.random()*5)],
+          alive: true,
+        });
+      }
+    },
+    draw(t, el) {
+      clearBlack(0.75);
+      drawGrid(0.05);
+
+      // "YOU ARE THE PIH" label top
+      const labelA = easeOut(clamp(t*4,0,1));
+      ctx.save();
+      ctx.globalAlpha = labelA * 0.55;
+      ctx.font = `${clamp(W()*0.022,13,20)}px 'Share Tech Mono', monospace`;
+      ctx.textAlign = 'center'; ctx.fillStyle = '#ff9900';
+      ctx.fillText('YOU ARE THE PIH — SURVIVE', W()/2, 28);
+      ctx.restore();
+
+      // countdown timer visual
+      const secsLeft = Math.max(0, Math.ceil(35 * (1-t)));
+      ctx.save();
+      ctx.globalAlpha = labelA;
+      ctx.font = `${clamp(W()*0.028,16,26)}px 'Russo One', sans-serif`;
+      ctx.textAlign = 'center'; ctx.fillStyle = secsLeft <= 8 ? '#ff3300' : '#ff9900';
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12;
+      ctx.fillText(`SURVIVE: ${secsLeft}s`, W()/2, 54);
+      ctx.restore();
+
+      // enemies moving
+      for (const e of phaseEnemies) {
+        e.angle += 0.04;
+        e.mt--;
+        if (e.mt <= 0) { e.tx = 60+Math.random()*(W()-120); e.ty = 30+Math.random()*(H()*0.4); e.mt = 40+Math.random()*60; }
+        e.x += (e.tx - e.x) * 0.03 * e.spd;
+        e.y += (e.ty - e.y) * 0.03 * e.spd;
+        e.ft--;
+        if (e.ft <= 0) {
+          e.ft = Math.floor(40+Math.random()*50);
+          // fire at pih player
+          const px = W()/2 + Math.sin(el/220)*W()*0.18;
+          const py = H()*0.72 + Math.cos(el/350)*40;
+          const ang = Math.atan2(py-e.y, px-e.x) + (Math.random()-0.5)*0.25;
+          const spd = 2.8 + Math.random()*1.5;
+          fakeBullets.push({ x:e.x, y:e.y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd, r:6, color:e.color, life:1 });
+        }
+        drawFakeEnemy(e.x, e.y, e.size, e.color, e.angle, easeOut(clamp(t*5,0,1)));
+      }
+
+      tickFakeBullets(); drawFakeBullets();
+
+      // PIH player
+      const px = W()/2 + Math.sin(el/220)*W()*0.18;
+      const py = H()*0.72 + Math.cos(el/350)*40;
+      pihAngle += 0.05;
+      drawPih(px, py, clamp(W()*0.1, 44, 90), pihAngle, 1, '#00ffcc');
+      // SOUND: at enter → sound('gauntletAlarm')
+    }
+  },
+
+  // ── 7: Phase slam — PHASE 3 ── 1400ms
+  {
+    duration: 1500,
+    enter() {
+      sound('boom');
+      sound('phaseStinger');
+      fakeBullets = [];
+      spawnParticles(W()/2, H()/2, '#ffcc00', 80, 3, 14);
+      spawnParticles(W()/2, H()/2, '#fff', 30, 1, 6);
+    },
+    draw(t) {
+      clearBlack();
+      drawGrid(0.06*(1-t));
+      tickParticles(); drawParticles();
+      flash('#ffcc00', easeOut(1-t)*0.3);
+      const s = easeOut(clamp(t*3,0,1));
+      drawPhaseLabel('PHASE 3:', '#ffcc00', H()/2 - 28, s, 1+(1-s)*0.5);
+      if (t > 0.2) {
+        drawPhaseLabel('PIH ALLIANCE', '#fff', H()/2 + 24,
+          easeOut((t-0.2)/0.3), 1+(1-easeOut((t-0.2)/0.3))*0.3);
+      }
+    }
+  },
+
+  // ── 8: Alliance scene — pih + player vs big enemy ── 2200ms
+  {
+    duration: 3000,
+    enter() {
+      sound('whoosh');
+      fakeBullets = [];
+      spawnParticles(W()/2, H()*0.3, '#ffcc00', 50, 2, 8);
+    },
+    draw(t, el) {
+      clearBlack(0.78);
+      drawGrid(0.04);
+      tickParticles(); drawParticles();
+
+      // big boss enemy — the final target
+      const bigSize = clamp(W()*0.18, 70, 160);
+      const bigX = W()/2 + Math.sin(el/500)*60;
+      const bigY = H()*0.22 + Math.cos(el/400)*20;
+      pihAngle += 0.02;
+      drawFakeEnemy(bigX, bigY, bigSize, '#cc00ff', pihAngle*0.7, easeOut(clamp(t*3,0,1)));
+      const bigHp = Math.max(0, 1 - t*0.85);
+      drawHpBar(bigX-90, bigY+bigSize*0.56, 180, 10, bigHp, '#cc00ff');
+
+      // PIH ally (golden)
+      const allyX = W()*0.3 + Math.sin(el/280)*60;
+      const allyY = H()*0.55 + Math.cos(el/350)*30;
+      drawPih(allyX, allyY, clamp(W()*0.09,40,80), pihAngle*1.2, 1, '#ffcc00');
+
+      // player
+      const plX = W()*0.65 + Math.sin(el/300)*50;
+      const plY = H()*0.72 + Math.cos(el/420)*30;
+      ctx.save();
+      ctx.fillStyle = '#00ffcc'; ctx.shadowColor='#00ffcc'; ctx.shadowBlur=14;
+      ctx.beginPath(); ctx.arc(plX, plY, 9, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+
+      // bullets flying toward big enemy from both ally and player
+      if (el % 28 < 2) {
+        const ang1 = Math.atan2(bigY-allyY, bigX-allyX) + (Math.random()-0.5)*0.2;
+        fakeBullets.push({ x:allyX, y:allyY, vx:Math.cos(ang1)*6, vy:Math.sin(ang1)*6, r:6, color:'#ffcc00', life:1 });
+      }
+      if (el % 35 < 2) {
+        const ang2 = Math.atan2(bigY-plY, bigX-plX) + (Math.random()-0.5)*0.15;
+        fakeBullets.push({ x:plX, y:plY, vx:Math.cos(ang2)*8, vy:Math.sin(ang2)*8, r:5, color:'#00ffcc', life:1 });
+      }
+      tickFakeBullets(); drawFakeBullets();
+
+      // victory flash as big enemy dies
+      if (t > 0.8) {
+        flash('#ffcc00', (t-0.8)/0.2 * 0.25);
+        spawnParticles(bigX, bigY, '#ffcc00', 3, 1, 8, 0.8, 0.04);
+      }
+
+      if (t > 0.45) {
+        drawSubtitle('YOU AND THE PIH. TOGETHER.', H()*0.88, easeOut((t-0.45)/0.3) * 0.8);
+      }
+      // SOUND: at t≈0 → sound('whoosh'); at t>0.8 → sound('victoryChime')
+    }
+  },
+
+  // ── 9: Modes quick-cut — SURVIVAL ── 1400ms
+  {
+    duration: 2000,
+    enter() {
+      sound('whoosh');
+      fakeBullets = [];
+      phaseEnemies = [];
+      for (let i = 0; i < 12; i++) {
+        phaseEnemies.push({
+          x: Math.random()*canvas.width, y: Math.random()*canvas.height*0.55,
+          tx:0, ty:0, mt:Math.random()*40,
+          spd: 1+Math.random()*1.2,
+          size: 20+Math.random()*22,
+          angle:Math.random()*Math.PI*2,
+          ft:Math.floor(30+Math.random()*40),
+          color:['#ff3300','#ff66cc','#cc00ff','#ff9900','#00ccff'][Math.floor(Math.random()*5)],
+        });
+      }
+    },
+    draw(t, el) {
+      clearBlack(0.8);
+      drawGrid(0.05);
+
+      // wave label
+      ctx.save();
+      ctx.globalAlpha = easeOut(clamp(t*4,0,1));
+      ctx.font = `${clamp(W()*0.04,22,38)}px 'Russo One', sans-serif`;
+      ctx.textAlign = 'center'; ctx.fillStyle = '#ff9900';
+      ctx.shadowColor='#ff6600'; ctx.shadowBlur=18;
+      ctx.fillText(`WAVE ${Math.floor(t*8)+1}`, W()/2, H()*0.1);
+      ctx.restore();
+
+      for (const e of phaseEnemies) {
+        e.angle += 0.05; e.mt--;
+        if (e.mt<=0) { e.tx=60+Math.random()*(W()-120); e.ty=30+Math.random()*(H()*0.5); e.mt=40+Math.random()*50; }
+        e.x += (e.tx-e.x)*0.04*e.spd;
+        e.y += (e.ty-e.y)*0.04*e.spd;
+        drawFakeEnemy(e.x, e.y, e.size, e.color, e.angle, easeOut(clamp(t*4,0,1)));
+      }
+
+      // pih player dodging in chaos
+      const px = W()/2 + Math.sin(el/180)*W()*0.22 + Math.sin(el/90)*W()*0.08;
+      const py = H()*0.78 + Math.cos(el/260)*50;
+      pihAngle += 0.06;
+      drawPih(px, py, clamp(W()*0.08,36,72), pihAngle, 1, '#00ffcc');
+
+      // bullets from all enemies
+      if (el % 14 < 2) {
+        for (const e of phaseEnemies.slice(0,4)) {
+          const ang = Math.atan2(py-e.y, px-e.x) + (Math.random()-0.5)*0.5;
+          fakeBullets.push({ x:e.x, y:e.y, vx:Math.cos(ang)*3, vy:Math.sin(ang)*3, r:5, color:e.color, life:1 });
+        }
+      }
+      tickFakeBullets(); drawFakeBullets();
+
+      drawSubtitle('💀 SURVIVAL MODE — INFINITE WAVES', H()*0.9, easeOut(clamp((t-0.6)/0.3,0,1))*0.8);
+      // SOUND: at enter → sound('whoosh')
+    }
+  },
+
+  // ── 10: PIH RUSH mode flash ── 1000ms
+  {
+    duration: 1500,
+    enter() { sound('whoosh'); fakeBullets = []; },
+    draw(t, el) {
+      clearBlack(0.8);
+      drawGrid(0.05);
+      pihAngle += 0.06;
+      const s = clamp(W()*0.26,100,240);
+      // rage-shaking boss
+      const shake = Math.sin(el*0.4)*8*(1+t);
+      drawPih(W()/2+shake, H()*0.42+shake*0.5, s, pihAngle*3, 1, '#ff0000');
+      // radial spray
+      if (el % 10 < 2) {
+        for (let i = 0; i < 16; i++) {
+          const a = (i/16)*Math.PI*2 + pihAngle;
+          fakeBullets.push({ x:W()/2+shake, y:H()*0.42, vx:Math.cos(a)*5, vy:Math.sin(a)*5, r:6, color:'#ff0000', life:1 });
+        }
+      }
+      tickFakeBullets(); drawFakeBullets();
+      flash('#ff0000', 0.04);
+      drawSubtitle('🐷 PIH RUSH — FASTER EVERY ROUND', H()*0.82, easeOut(clamp((t-0.4)/0.4,0,1))*0.8);
+    }
+  },
+
+  // ── 11: Upgrades / card flash ── 1200ms
+  {
+    duration: 1800,
+    enter() { sound('whoosh'); },
+    draw(t) {
+      clearBlack();
+      drawGrid(0.035);
+
+      const cards = [
+        { icon:'⚡', name:'LIGHTNING SNOUT', desc:'+35% fire rate', color:'#cc66ff', rarity:'EPIC' },
+        { icon:'🛡️', name:'OINK BARRIER',    desc:'40% block chance', color:'#cc66ff', rarity:'EPIC' },
+        { icon:'🔥', name:'PIH INFERNO',     desc:'+50% bullet damage', color:'#cc66ff', rarity:'EPIC' },
+      ];
+
+      const cw = clamp(W()*0.22, 130, 190);
+      const ch = clamp(H()*0.28, 140, 200);
+      const gap = clamp(W()*0.025, 14, 24);
+      const totalW = cards.length * cw + (cards.length-1) * gap;
+      const startX = W()/2 - totalW/2;
+      const cy = H()/2 - ch/2;
+
+      cards.forEach((card, i) => {
+        const delay = i * 0.18;
+        const ca = easeOut(clamp((t - delay) / 0.3, 0, 1));
+        const cx = startX + i*(cw+gap);
+        ctx.save();
+        ctx.globalAlpha = ca;
+        ctx.translate(cx + cw/2, cy + ch/2);
+        const hover = Math.sin(Date.now()/800 + i) * 4;
+        ctx.translate(0, hover);
+        // card bg
+        ctx.fillStyle = 'rgba(160,60,255,0.09)';
+        ctx.strokeStyle = `rgba(180,80,255,${0.4*ca})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-cw/2, -ch/2, cw, ch, 10); ctx.fill(); ctx.stroke();
+        // icon
+        ctx.font = `${clamp(W()*0.04,24,40)}px serif`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(card.icon, 0, -ch*0.2);
+        // name
+        ctx.font = `${clamp(W()*0.018,10,16)}px 'Russo One', sans-serif`;
+        ctx.fillStyle = '#cc77ff'; ctx.shadowColor='#cc66ff'; ctx.shadowBlur=10;
+        ctx.fillText(card.name, 0, ch*0.05);
+        // desc
+        ctx.font = `${clamp(W()*0.014,9,13)}px 'Share Tech Mono', monospace`;
+        ctx.fillStyle='#888'; ctx.shadowBlur=0;
+        ctx.fillText(card.desc, 0, ch*0.22);
+        // rarity
+        ctx.font = `${clamp(W()*0.012,8,11)}px 'Share Tech Mono', monospace`;
+        ctx.fillStyle='#7733aa'; ctx.letterSpacing='2px';
+        ctx.fillText('★ EPIC', 0, ch*0.36);
+        ctx.restore();
+      });
+
+      drawSubtitle('CHOOSE YOUR UPGRADE BETWEEN PHASES', H()*0.86, easeOut(clamp((t-0.5)/0.4,0,1))*0.7);
+    }
+  },
+
+  // ── 12: PIH difficulties flash ── 900ms
+  {
+    duration: 1200,
+    enter() { sound('whoosh'); },
+    draw(t) {
+      clearBlack();
+      drawGrid(0.03);
+      const diffs = [
+        { label:'EASY',     color:'#88ff88', desc:'relax.' },
+        { label:'NORMAL',   color:'#ff9900', desc:'you might survive.' },
+        { label:'HARD',     color:'#ff6600', desc:'the pih is angry.' },
+        { label:'PIH MODE', color:'#ff0000', desc:'you will not survive.' },
+      ];
+      const itemH = clamp(H()*0.14, 50, 72);
+      const totalH = diffs.length * itemH + (diffs.length-1)*8;
+      let y = H()/2 - totalH/2;
+      diffs.forEach((d, i) => {
+        const delay = i * 0.14;
+        const da = easeOut(clamp((t - delay) / 0.25, 0, 1));
+        const x = lerp(-W()*0.3, 0, easeOut(clamp((t-delay)/0.3,0,1)));
+        ctx.save();
+        ctx.globalAlpha = da;
+        ctx.translate(W()/2 + x, y + itemH/2);
+        ctx.font = `${clamp(W()*0.032,18,30)}px 'Russo One', sans-serif`;
+        ctx.textAlign='center'; ctx.fillStyle=d.color;
+        ctx.shadowColor=d.color; ctx.shadowBlur=14;
+        ctx.fillText(d.label, 0, 0);
+        ctx.font = `${clamp(W()*0.016,10,15)}px 'Share Tech Mono', monospace`;
+        ctx.fillStyle='rgba(255,255,255,0.35)'; ctx.shadowBlur=0;
+        ctx.fillText(d.desc, 0, clamp(W()*0.024,14,22));
+        ctx.restore();
+        y += itemH + 8;
+      });
+    }
+  },
+
+  // ── 13: Big final PIH + chaos ── 2000ms
+  {
+    duration: 2000,
+    enter() {
+      sound('boom');
+      sound('bossRoar');
+      fakeBullets = [];
+      particles = [];
+      spawnParticles(W()/2, H()/2, '#ff6600', 100, 2, 16);
+      spawnParticles(W()/2, H()/2, '#ffcc00', 60,  1, 10);
+    },
+    draw(t, el) {
+      clearBlack(0.82);
+      drawGrid(0.07);
+      tickParticles(); drawParticles();
+
+      pihAngle += 0.04 * (1 + t);
+      const s = clamp(W()*0.4, 160, 360) * (0.7 + t*0.3);
+      const shake = Math.sin(el*0.35)*t*20;
+      drawPih(W()/2 + shake, H()/2 + shake*0.6, s, pihAngle, 1, '#ff6600');
+
+      // massive radial bullet storm
+      if (el % 8 < 2) {
+        const count = Math.floor(8 + t*16);
+        for (let i = 0; i < count; i++) {
+          const a = (i/count)*Math.PI*2 + pihAngle;
+          const spd = 3 + t*4 + Math.random()*2;
+          fakeBullets.push({ x:W()/2, y:H()/2, vx:Math.cos(a)*spd, vy:Math.sin(a)*spd, r:5+t*3, color:`hsl(${20+Math.random()*30},100%,60%)`, life:1 });
+        }
+      }
+      tickFakeBullets(); drawFakeBullets();
+      flash('#ff3300', t*0.08);
+      // SOUND: at enter → sound('boom') + sound('bossRoar')
+    }
+  },
+
+  // ── 14: Final title card ── 3000ms
+  {
+    duration: 3000,
+    enter() {
+      sound('victoryChime');
+      fakeBullets = [];
+      spawnParticles(W()/2, H()/2, '#ff6600', 60, 1, 8);
+    },
+    draw(t, el) {
+      clearBlack();
+      drawGrid(0.03 * easeInOut(t));
+      tickParticles(); drawParticles();
+
+      pihAngle += 0.012;
+      const bob = Math.sin(el/700)*8;
+      const s = clamp(W()*0.14, 60, 120);
+      const pihY = H()*0.3 + bob;
+      // ambient glow
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      const gp = ctx.createRadialGradient(W()/2, pihY, 0, W()/2, pihY, s*2);
+      gp.addColorStop(0, '#ff6600'); gp.addColorStop(1,'transparent');
+      ctx.fillStyle=gp; ctx.fillRect(0,0,W(),H());
+      ctx.restore();
+
+      drawPih(W()/2, pihY, s, pihAngle, easeOut(clamp(t*3,0,1)), '#ff6600');
+
+      // title
+      const titleA = easeOut(clamp((t-0.08)/0.4,0,1));
+      const flicker = Math.random() < 0.03 ? 0.6 : 1;
+      drawTitle(titleA * flicker, 1);
+
+      // subtitle
+      const subA = easeOut(clamp((t-0.4)/0.4,0,1));
+      drawSubtitle('// a bullet hell of profound stupidity //',
+        H()/2 + clamp(W()*0.07,40,76), subA * 0.7);
+
+      // "available now"
+      if (t > 0.65) {
+        ctx.save();
+        ctx.globalAlpha = easeOut((t-0.65)/0.3);
+        ctx.font = `${clamp(W()*0.02,12,18)}px 'Share Tech Mono', monospace`;
+        ctx.textAlign='center'; ctx.fillStyle='rgba(255,153,0,0.55)';
+        ctx.fillText('AVAILABLE NOW IN V13 GAMES', W()/2, H()*0.78);
+        ctx.restore();
+      }
+      // SOUND: at enter → sound('victoryChime')
+    }
+  },
+
+  // ── 15: Hold on end card ── 1200ms (fades to end screen)
+  {
+    duration: 1200,
+    enter() {},
+    draw(t) {
+      clearBlack();
+      drawGrid(0.025);
+      pihAngle += 0.01;
+      const s = clamp(W()*0.13,55,110);
+      drawPih(W()/2, H()*0.3, s, pihAngle, 1 - easeIn(clamp((t-0.6)/0.4,0,1)), '#ff6600');
+      drawTitle(1 - easeIn(clamp((t-0.6)/0.4,0,1)), 1);
+      // fade to black
+      clearBlack(easeIn(clamp((t-0.55)/0.45,0,1)));
+    }
+  },
+
+  ]; // end scenes array
+}
+
+// ──────────────────────────────────────────────
+//  MAIN LOOP
+// ──────────────────────────────────────────────
+function tick(now) {
+  if (trailerDone) return;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  const scene = scenes[sceneIdx];
+  if (!scene) { endTrailer(); return; }
+
+  const elapsed = now - sceneStart;
+  const t = clamp(elapsed / scene.duration, 0, 1);
+
+  scene.draw(t, elapsed, dt);
+
+  if (elapsed >= scene.duration) {
+    sceneIdx++;
+    sceneStart = now;
+    if (sceneIdx < scenes.length) {
+      const next = scenes[sceneIdx];
+      if (next && next.enter) next.enter();
+    } else {
+      endTrailer();
+      return;
+    }
+  }
+
+  raf = requestAnimationFrame(tick);
+}
+
+function endTrailer() {
+  trailerDone = true;
+  clearBlack();
+  document.getElementById('endScreen').style.display = 'flex';
+  // mark as seen
+  localStorage.setItem('pih_trailer_seen', '1');
+  // SOUND: audioStopMusicInstant() if music was playing
+}
+
+function skip() {
+  if (trailerDone) return;
+  if (raf) cancelAnimationFrame(raf);
+  endTrailer();
+}
+
+function replay() {
+  trailerDone = false;
+  document.getElementById('endScreen').style.display = 'none';
+  particles = []; fakeBullets = []; phaseEnemies = [];
+  sceneIdx = 0;
+  buildScenes();
+  lastTime = performance.now();
+  sceneStart = lastTime;
+  scenes[0].enter && scenes[0].enter();
+  raf = requestAnimationFrame(tick);
+}
+
+// ──────────────────────────────────────────────
+//  SKIP on click / space / enter
+// ──────────────────────────────────────────────
+let skipHintShown = false;
+canvas.addEventListener('click', () => {
+  if (!trailerDone) skip();
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') && !trailerDone) skip();
+});
+
+// show skip hint after 1.5s
+setTimeout(() => {
+  if (!trailerDone) {
+    document.getElementById('skipHint').style.opacity = '1';
+  }
+}, 1500);
+
+// ──────────────────────────────────────────────
+//  BUTTONS
+// ──────────────────────────────────────────────
+document.getElementById('playBtn').onclick = () => {
+  window.location.href = 'index.html';
+};
+document.getElementById('replayBtn').onclick = replay;
+
+// ──────────────────────────────────────────────
+//  BOOT
+// ──────────────────────────────────────────────
+buildScenes();
+lastTime = performance.now();
+sceneStart = lastTime;
+if (scenes[0].enter) scenes[0].enter();
+raf = requestAnimationFrame(tick);
+</script>
+</body>
+</html>

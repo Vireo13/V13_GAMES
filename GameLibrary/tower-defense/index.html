@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>V13 Tower Defense</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrapper">
+    <header>
+      <div class="header-main">
+        <h1>V13 TOWER DEFENSE</h1>
+        <div class="stats">
+          <div class="stat-box"><span class="stat-label">Gold</span><span id="gold" class="stat-value">120</span></div>
+          <div class="stat-box"><span class="stat-label">Lives</span><span id="lives" class="stat-value">20</span></div>
+          <div class="stat-box"><span class="stat-label">Wave</span><span id="wave" class="stat-value">1</span></div>
+        </div>
+      </div>
+
+      <div class="top-row">
+        <div class="spell-group">
+          <span class="group-label">Spells:</span>
+          <button id="spellMeteor" class="spell-btn">☄️ Meteor (75G)</button>
+          <button id="spellFreeze" class="spell-btn">❄️ Freeze (50G)</button>
+        </div>
+
+        <div class="controls">
+          <button data-type="basic" class="tower-btn">Basic (50G)</button>
+          <button data-type="sniper" class="tower-btn">Sniper (100G)</button>
+          <button data-type="cannon" class="tower-btn">Cannon (150G)</button>
+          <button data-type="frost" class="tower-btn">Frost (120G)</button>
+          <button data-type="tesla" class="tower-btn">Tesla (180G)</button>
+          <button id="startWaveBtn" class="primary-btn">Start Wave</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="canvas-container">
+        <canvas id="gameCanvas" width="920" height="600"></canvas>
+      </div>
+
+      <aside id="uiPanel">
+        <h2>TOWER INFO</h2>
+        <div id="selectedInfo" class="info-body">Select a tower or build platform</div>
+        
+        <div id="targetPriorityGroup" style="display:none;" class="priority-group">
+          <span class="sub-label">Target Priority:</span>
+          <div class="target-btns">
+            <button data-mode="first" class="target-btn active">First</button>
+            <button data-mode="strongest" class="target-btn">Strong</button>
+            <button data-mode="weakest" class="target-btn">Weak</button>
+            <button data-mode="closest" class="target-btn">Close</button>
+          </div>
+        </div>
+
+        <div id="towerActions" style="display:none;">
+          <button id="upgradeBtn" class="action-btn">Upgrade</button>
+          <button id="sellBtn" class="action-btn danger">Sell</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="tooltip" style="display:none"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BulletStorm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<style>
+:root {
+  --bg: #080d14;
+  --card: #0c1520;
+  --card-border: rgba(34,193,195,0.08);
+  --accent: #22c1c3;
+  --muted: #6b7e8a;
+  --text: #ddeef2;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(34,193,195,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,193,195,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(34,193,195,0.08), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── MENU ── */
+#menu {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  padding: 24px;
+  text-align: center;
+  gap: 12px;
+  animation: fadeUp 0.4s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+#menu h1 {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #fff 30%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.1;
+}
+
+#menu .lead {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+/* shared button style */
+.v13-btn {
+  background: var(--accent);
+  color: #021a1b;
+  border: none;
+  padding: 10px 28px;
+  border-radius: 7px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.v13-btn:hover {
+  background: #2de0e2;
+  transform: scale(1.04);
+}
+
+.v13-btn.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid rgba(34,193,195,0.3);
+}
+
+.v13-btn.secondary:hover {
+  background: rgba(34,193,195,0.08);
+  transform: scale(1.04);
+}
+
+#startBtn { font-size: 0.9rem; padding: 11px 36px; }
+
+/* level select grid */
+#levelButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 480px;
+  margin-top: 8px;
+}
+
+#levelButtons button {
+  background: var(--card);
+  color: var(--accent);
+  border: 1px solid rgba(34,193,195,0.15);
+  padding: 7px 16px;
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+
+#levelButtons button:hover {
+  border-color: rgba(34,193,195,0.4);
+  background: rgba(34,193,195,0.06);
+  transform: scale(1.04);
+}
+
+#levelButtons button:disabled {
+  color: var(--muted);
+  border-color: rgba(255,255,255,0.05);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── CANVAS ── */
+#gameCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: none;
+}
+
+/* ── GAME OVER ── */
+#gameOverScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(4, 8, 14, 0.9);
+  backdrop-filter: blur(8px);
+  animation: fadeUp 0.3s ease both;
+}
+
+#gameOverScreen h2 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #fff 30%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+#finalTime {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ── SOUND POPUP ── */
+#soundPopup {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 8, 14, 0.85);
+  backdrop-filter: blur(6px);
+}
+
+#soundPopup > div {
+  background: var(--card);
+  border: 1px solid rgba(34,193,195,0.2);
+  border-radius: 12px;
+  padding: 28px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 360px;
+  width: 90%;
+  box-shadow: 0 0 0 1px rgba(34,193,195,0.05), 0 20px 60px rgba(0,0,0,0.6);
+  animation: fadeUp 0.3s ease both;
+}
+
+/* top scan-line on popup */
+#soundPopup > div::before {
+  content: '';
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  border-radius: 2px;
+  margin-bottom: 4px;
+}
+
+#soundMessage {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/* ── ENDING CUTSCENE ── */
+#endingCutscene {
+  position: fixed;
+  inset: 0;
+  background: black;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+#endingCutscene.hidden { display: none; }
+
+#endingCutscene video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: black;
+}
+
+#skipHint {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  font-family: 'Space Mono', monospace;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+</style>
+</head>
+<body>
+
+  <div id="menu">
+    <h1>BulletStorm</h1>
+    <p class="lead">// dodge all bullets and survive as long as you can</p>
+    <button class="v13-btn" id="startBtn">START GAME</button>
+    <div id="levelButtons"></div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="gameOverScreen">
+    <h2>Game Over</h2>
+    <p id="finalTime"></p>
+    <button class="v13-btn secondary" id="backBtn">← BACK TO MENU</button>
+  </div>
+
+  <!-- Sound popup -->
+  <div id="soundPopup">
+    <div>
+      <p id="soundMessage"></p>
+      <button class="v13-btn" id="soundOkBtn">OK</button>
+    </div>
+  </div>
+
+  <audio id="bgMusic" src="audio/retro-arcade-game-music-297305.mp3" loop preload="auto"></audio>
+
+  <script src="js/levels.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/end.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>

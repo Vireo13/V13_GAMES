@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Portal — Three.js Prototype</title>
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: #000;
+    color: #ddd;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif;
+    overflow: hidden;
+  }
+  canvas { display: block; }
+  #ui {
+    position: fixed;
+    left: 12px;
+    top: 12px;
+    z-index: 40;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  #hint {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 40;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    pointer-events: none;
+  }
+  #crosshair {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 45;
+    pointer-events: none;
+    width: 120px;
+    height: 120px;
+  }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <b>Controls:</b><br>
+  LMB: Blue Portal • RMB: Orange Portal<br>
+  WASD: Move • Space: Jump<br>
+  E: Pick / Drop Cube • R: Reset Portals
+</div>
+
+<div id="hint">Click anywhere to lock mouse</div>
+<canvas id="crosshair" width="120" height="120"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- Configuration ----------
+const CONFIG = {
+  fov: 75,
+  portalRadius: 0.6,
+  portalHeight: 1.8,
+  rtSize: 1024,
+  teleportCooldown: 150,
+  playerHeight: 1.6,
+  playerRadius: 0.3,
+  moveSpeed: 6.0,
+  gravity: 18.0,
+  jumpImpulse: 7.0,
+  crosshairSize: 120
+};
+
+// ---------- Renderer Setup ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0b10);
+scene.fog = new THREE.FogExp2(0x0a0b10, 0.03);
+
+// ---------- Camera ----------
+const camera = new THREE.PerspectiveCamera(CONFIG.fov, window.innerWidth / window.innerHeight, 0.05, 100);
+
+// ---------- Materials ----------
+const matConcrete = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.8, metalness: 0.1 });
+const matMetal = new THREE.MeshStandardMaterial({ color: 0x444444, roughness: 0.3, metalness: 0.8 });
+const matFloor = new THREE.MeshStandardMaterial({ color: 0x222225, roughness: 0.9, metalness: 0.1 });
+const matPortalSurface = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+
+const rimBlueMat = new THREE.MeshStandardMaterial({ color: 0x2aa7ff, emissive: 0x2aa7ff, emissiveIntensity: 1.2, roughness: 0.2 });
+const rimOrangeMat = new THREE.MeshStandardMaterial({ color: 0xff9a32, emissive: 0xff9a32, emissiveIntensity: 1.2, roughness: 0.2 });
+
+// ---------- Lighting ----------
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+dirLight.position.set(5, 12, 7);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 1024;
+dirLight.shadow.mapSize.height = 1024;
+scene.add(dirLight);
+
+// ---------- Map & Environment ----------
+const map = [
+  "1111111111",
+  "1        1",
+  "1  P  C  1",
+  "1   2    1",
+  "1   2D   1",
+  "1   B  G 1",
+  "1        1",
+  "1111111111"
+];
+const tilesZ = map.length, tilesX = map[0].length;
+const tile = 2.4;
+const world = new THREE.Group();
+const solidColliders = [];
+scene.add(world);
+
+let playerStart = new THREE.Vector3(0, CONFIG.playerHeight, 0);
+const cubeSpawns = [];
+const buttons = [];
+const doors = [];
+
+for (let z = 0; z < tilesZ; z++) {
+  for (let x = 0; x < tilesX; x++) {
+    const ch = map[z][x];
+    const wx = (x - tilesX / 2) * tile + tile / 2;
+    const wz = (z - tilesZ / 2) * tile + tile / 2;
+
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(tile, 0.1, tile), matFloor);
+    floor.position.set(wx, -0.05, wz);
+    floor.receiveShadow = true;
+    world.add(floor);
+
+    if (ch === '1' || ch === '2' || ch === 'D') {
+      const mat = (ch === '2') ? matMetal : matConcrete;
+      const h = 2.4;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(tile, h, tile), mat);
+      wall.position.set(wx, h / 2, wz);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      wall.userData = { portalable: (ch === '1'), door: (ch === 'D'), open: false };
+      world.add(wall);
+      solidColliders.push(wall);
+      if (ch === 'D') doors.push(wall);
+    }
+    if (ch === 'P') playerStart.set(wx, CONFIG.playerHeight, wz);
+    if (ch === 'C') cubeSpawns.push(new THREE.Vector3(wx, 0.4, wz));
+    if (ch === 'B') {
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 32), new THREE.MeshStandardMaterial({ color: 0xdd3333 }));
+      btn.position.set(wx, 0.04, wz);
+      btn.receiveShadow = true;
+      world.add(btn);
+      buttons.push(btn);
+    }
+  }
+}
+
+// ---------- Player Model (For portal render) ----------
+const bodyGeo = new THREE.CylinderGeometry(CONFIG.playerRadius, CONFIG.playerRadius, CONFIG.playerHeight, 16);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.5 });
+const playerBody = new THREE.Mesh(bodyGeo, bodyMat);
+playerBody.visible = false;
+scene.add(playerBody);
+
+// ---------- Cubes ----------
+const cubeGeo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
+const cubeMat = new THREE.MeshStandardMaterial({ color: 0x44aaff, roughness: 0.4 });
+const cubes = [];
+
+cubeSpawns.forEach(p => {
+  const m = new THREE.Mesh(cubeGeo, cubeMat);
+  m.position.copy(p);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  scene.add(m);
+  cubes.push({ mesh: m, vel: new THREE.Vector3(), carried: false });
+});
+
+// ---------- Portal Groups Setup ----------
+function makePortalGroup(colorHex, rimMat) {
+  const surface = new THREE.Mesh(new THREE.CircleGeometry(CONFIG.portalRadius, 32), matPortalSurface.clone());
+  const ring = new THREE.Mesh(new THREE.RingGeometry(CONFIG.portalRadius * 0.95, CONFIG.portalRadius * 1.15, 32), rimMat.clone());
+  ring.position.z = 0.001;
+
+  const glowMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending });
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(CONFIG.portalRadius * 1.4, 32), glowMat);
+  glow.position.z = -0.001;
+
+  const group = new THREE.Group();
+  group.add(glow);
+  group.add(surface);
+  group.add(ring);
+  group.userData = { surface, ring, glow, rimMat: ring.material, normal: new THREE.Vector3() };
+  return group;
+}
+
+const portalBlue = makePortalGroup(0x2aa7ff, rimBlueMat);
+const portalOrange = makePortalGroup(0xff9a32, rimOrangeMat);
+scene.add(portalBlue);
+scene.add(portalOrange);
+portalBlue.visible = false;
+portalOrange.visible = false;
+
+// ---------- Render Targets for Linking ----------
+const rtBlue = new THREE.WebGLRenderTarget(CONFIG.rtSize, CONFIG.rtSize);
+const rtOrange = new THREE.WebGLRenderTarget(CONFIG.rtSize, CONFIG.rtSize);
+
+// ---------- Portal Placement Logic ----------
+function placePortal(portalGroup, hitPoint, hitNormal) {
+  const normal = hitNormal.clone().normalize();
+  const offset = normal.clone().multiplyScalar(0.015);
+  portalGroup.position.copy(hitPoint.clone().add(offset));
+
+  let up = new THREE.Vector3(0, 1, 0);
+  if (Math.abs(normal.dot(up)) > 0.99) up = new THREE.Vector3(0, 0, 1);
+  const x = new THREE.Vector3().crossVectors(up, normal).normalize();
+  const y = new THREE.Vector3().crossVectors(normal, x).normalize();
+
+  const m = new THREE.Matrix4().makeBasis(x, y, normal);
+  portalGroup.quaternion.setFromRotationMatrix(m);
+  portalGroup.userData.normal.copy(normal);
+  portalGroup.visible = true;
+}
+
+// ---------- Raycasting Shooting ----------
+const raycaster = new THREE.Raycaster();
+function shootPortal(color) {
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  raycaster.set(camera.position, dir);
+  const intersects = raycaster.intersectObjects(world.children, true);
+
+  if (intersects.length > 0) {
+    const hit = intersects[0];
+    if (hit.object.userData && hit.object.userData.portalable) {
+      const faceNormal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+      if (color === 'blue') placePortal(portalBlue, hit.point, faceNormal);
+      else placePortal(portalOrange, hit.point, faceNormal);
+    } else {
+      showHint("Non-portalable surface");
+    }
+  }
+}
+
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  if (e.button === 0) shootPortal('blue');
+  if (e.button === 2) shootPortal('orange');
+});
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- Controls & Pointer Lock ----------
+let keys = {};
+document.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock());
+document.addEventListener('pointerlockchange', () => {
+  document.getElementById('hint').style.display = document.pointerLockElement ? 'none' : 'block';
+});
+
+let yaw = 0, pitch = 0;
+document.addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  const sens = 0.002;
+  yaw -= e.movementX * sens;
+  pitch -= e.movementY * sens;
+  pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, pitch));
+});
+
+// ---------- Matrix Transformations for Teleporting & Rendering ----------
+const portalCamA = new THREE.PerspectiveCamera(CONFIG.fov, 1, 0.05, 100);
+const portalCamB = new THREE.PerspectiveCamera(CONFIG.fov, 1, 0.05, 100);
+
+function getPortalTransform(fromPortal, toPortal) {
+  const fromMat = new THREE.Matrix4().compose(fromPortal.position, fromPortal.quaternion, new THREE.Vector3(1, 1, 1));
+  const toMat = new THREE.Matrix4().compose(toPortal.position, toPortal.quaternion, new THREE.Vector3(1, 1, 1));
+  const fromInv = new THREE.Matrix4().copy(fromMat).invert();
+  const halfTurn = new THREE.Matrix4().makeRotationY(Math.PI);
+  
+  return new THREE.Matrix4().multiplyMatrices(toMat, halfTurn).multiply(fromInv);
+}
+
+function computePortalCamera(srcCam, fromPortal, toPortal, outCam) {
+  const xform = getPortalTransform(fromPortal, toPortal);
+  outCam.matrixWorld.copy(srcCam.matrixWorld).premultiply(xform);
+  outCam.matrixWorld.decompose(outCam.position, outCam.quaternion, outCam.scale);
+  outCam.updateMatrixWorld();
+}
+
+function renderPortalToRT(fromPortal, toPortal, rt, portalCam) {
+  if (!fromPortal.visible || !toPortal.visible) return;
+
+  playerBody.visible = true;
+  computePortalCamera(camera, fromPortal, toPortal, portalCam);
+
+  const planeNormal = toPortal.userData.normal.clone();
+  const planePoint = toPortal.position.clone();
+  const clipPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(planeNormal, planePoint).negate();
+
+  renderer.clippingPlanes = [clipPlane];
+  renderer.setRenderTarget(rt);
+  renderer.clear();
+  renderer.render(scene, portalCam);
+  renderer.setRenderTarget(null);
+  renderer.clippingPlanes = [];
+  playerBody.visible = false;
+}
+
+// ---------- Collision Detection (Prevent Walking Through Walls) ----------
+function handleWallCollisions(pos, radius) {
+  const playerBox = new THREE.Box3();
+  const playerMin = new THREE.Vector3(pos.x - radius, 0, pos.z - radius);
+  const playerMax = new THREE.Vector3(pos.x + radius, CONFIG.playerHeight, pos.z + radius);
+  playerBox.set(playerMin, playerMax);
+
+  for (const wall of solidColliders) {
+    if (!wall.visible) continue; // Opened door check
+
+    const wallBox = new THREE.Box3().setFromObject(wall);
+
+    if (playerBox.intersectsBox(wallBox)) {
+      // Find closest penetration depth
+      const overlapX1 = playerMax.x - wallBox.min.x;
+      const overlapX2 = wallBox.max.x - playerMin.x;
+      const overlapZ1 = playerMax.z - wallBox.min.z;
+      const overlapZ2 = wallBox.max.z - playerMin.z;
+
+      const minX = Math.min(overlapX1, overlapX2);
+      const minZ = Math.min(overlapZ1, overlapZ2);
+
+      if (minX < minZ) {
+        pos.x += (overlapX1 < overlapX2) ? -overlapX1 : overlapX2;
+      } else {
+        pos.z += (overlapZ1 < overlapZ2) ? -overlapZ1 : overlapZ2;
+      }
+
+      // Re-update bounding box for subsequent collisions
+      playerMin.set(pos.x - radius, 0, pos.z - radius);
+      playerMax.set(pos.x + radius, CONFIG.playerHeight, pos.z + radius);
+      playerBox.set(playerMin, playerMax);
+    }
+  }
+}
+
+// ---------- Teleportation & Momentum Transfer ----------
+let lastTeleport = 0;
+const playerVel = new THREE.Vector3();
+
+function checkTeleport() {
+  const now = performance.now();
+  if (now - lastTeleport < CONFIG.teleportCooldown) return;
+
+  const pairs = [[portalBlue, portalOrange], [portalOrange, portalBlue]];
+  for (const [p, q] of pairs) {
+    if (!p.visible || !q.visible) continue;
+
+    const normal = p.userData.normal.clone();
+    const toCam = camera.position.clone().sub(p.position);
+    const dist = normal.dot(toCam);
+
+    // Trigger teleport when crossing plane closely
+    if (dist < 0.1 && dist > -0.3 && toCam.length() < CONFIG.portalRadius * 1.1) {
+      const xform = getPortalTransform(p, q);
+
+      // Transform Position
+      camera.position.applyMatrix4(xform);
+
+      // Transform Velocity & Momentum Direction
+      const rotMatrix = new THREE.Matrix3().setFromMatrix4(xform);
+      playerVel.applyMatrix3(rotMatrix);
+
+      // Transform Camera Orientation
+      const camQuat = camera.quaternion.clone().applyMatrix4(xform);
+      const euler = new THREE.Euler().setFromQuaternion(camQuat, 'YXZ');
+      yaw = euler.y;
+      pitch = euler.x;
+
+      // Push out slightly to avoid re-triggering back-and-forth loops
+      camera.position.add(q.userData.normal.clone().multiplyScalar(0.35));
+      lastTeleport = now;
+      break;
+    }
+  }
+}
+
+// ---------- Main Movement & Physics Loop ----------
+let onGround = true;
+let carried = null;
+
+function updatePhysics(dt) {
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  forward.y = 0;
+  forward.normalize();
+
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  right.y = 0;
+  right.normalize();
+
+  let move = new THREE.Vector3();
+  if (keys['w']) move.add(forward);
+  if (keys['s']) move.sub(forward);
+  if (keys['a']) move.sub(right);
+  if (keys['d']) move.add(right);
+  if (move.length() > 0) move.normalize();
+
+  // Lateral movement acceleration
+  playerVel.x = THREE.MathUtils.lerp(playerVel.x, move.x * CONFIG.moveSpeed, 0.25);
+  playerVel.z = THREE.MathUtils.lerp(playerVel.z, move.z * CONFIG.moveSpeed, 0.25);
+
+  // Gravity
+  if (!onGround) playerVel.y -= CONFIG.gravity * dt;
+
+  // Jump
+  if (keys[' '] && onGround) {
+    playerVel.y = CONFIG.jumpImpulse;
+    onGround = false;
+  }
+
+  // Position update
+  camera.position.addScaledVector(playerVel, dt);
+
+  // Floor collision & Ground detection
+  if (camera.position.y <= CONFIG.playerHeight) {
+    camera.position.y = CONFIG.playerHeight;
+    playerVel.y = Math.max(0, playerVel.y);
+    onGround = true;
+  }
+
+  // Wall collisions (AABB response)
+  handleWallCollisions(camera.position, CONFIG.playerRadius);
+
+  // Keep player mesh aligned for portal renders
+  playerBody.position.set(camera.position.x, camera.position.y - CONFIG.playerHeight / 2, camera.position.z);
+
+  // Cube physics & holding
+  cubes.forEach(c => {
+    if (c.carried) return;
+    c.vel.y -= CONFIG.gravity * dt;
+    c.mesh.position.addScaledVector(c.vel, dt);
+    if (c.mesh.position.y < 0.225) {
+      c.mesh.position.y = 0.225;
+      c.vel.y = 0;
+    }
+  });
+
+  if (carried) {
+    const holdPos = new THREE.Vector3(0, -0.2, -1.2).applyMatrix4(camera.matrixWorld);
+    carried.mesh.position.lerp(holdPos, 0.2);
+    carried.mesh.quaternion.slerp(camera.quaternion, 0.1);
+  }
+
+  // Buttons & Door Triggers
+  buttons.forEach(btn => {
+    let pressed = false;
+    cubes.forEach(c => {
+      if (c.mesh.position.distanceTo(btn.position) < 0.6) pressed = true;
+    });
+    btn.material.color.setHex(pressed ? 0x33dd33 : 0xdd3333);
+    doors.forEach(d => d.visible = !pressed);
+  });
+}
+
+// Pickup / Drop Input
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() === 'e') {
+    if (!carried) {
+      const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      raycaster.set(camera.position, dir);
+      const hits = raycaster.intersectObjects(cubes.map(c => c.mesh));
+      if (hits.length > 0 && hits[0].distance < 3.0) {
+        carried = cubes.find(c => c.mesh === hits[0].object);
+        if (carried) carried.carried = true;
+      }
+    } else {
+      carried.carried = false;
+      carried = null;
+    }
+  }
+  if (e.key.toLowerCase() === 'r') {
+    portalBlue.visible = false;
+    portalOrange.visible = false;
+  }
+});
+
+// ---------- HUD Crosshair ----------
+const chCanvas = document.getElementById('crosshair');
+const chCtx = chCanvas.getContext('2d');
+function drawCrosshair() {
+  const s = CONFIG.crosshairSize, cx = s / 2, cy = s / 2, r = 24;
+  chCtx.clearRect(0, 0, s, s);
+  chCtx.lineWidth = 4;
+
+  chCtx.beginPath();
+  chCtx.strokeStyle = portalBlue.visible ? 'rgba(42, 167, 255, 1)' : 'rgba(42, 167, 255, 0.3)';
+  chCtx.arc(cx, cy, r, Math.PI * 0.6, Math.PI * 1.4);
+  chCtx.stroke();
+
+  chCtx.beginPath();
+  chCtx.strokeStyle = portalOrange.visible ? 'rgba(255, 154, 50, 1)' : 'rgba(255, 154, 50, 0.3)';
+  chCtx.arc(cx, cy, r, -Math.PI * 0.4, Math.PI * 0.4);
+  chCtx.stroke();
+}
+
+// ---------- Main Loop ----------
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(0.05, clock.getDelta());
+  camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+
+  updatePhysics(dt);
+  checkTeleport();
+
+  if (portalBlue.visible && portalOrange.visible) {
+    renderPortalToRT(portalBlue, portalOrange, rtBlue, portalCamA);
+    renderPortalToRT(portalOrange, portalBlue, rtOrange, portalCamB);
+
+    portalBlue.userData.surface.material.map = rtBlue.texture;
+    portalOrange.userData.surface.material.map = rtOrange.texture;
+  } else {
+    portalBlue.userData.surface.material.map = null;
+    portalOrange.userData.surface.material.map = null;
+  }
+
+  renderer.render(scene, camera);
+  drawCrosshair();
+}
+
+// ---------- Utilities ----------
+function showHint(txt) {
+  const h = document.getElementById('hint');
+  h.innerText = txt;
+  clearTimeout(window._hT);
+  window._hT = setTimeout(() => h.innerText = "Click anywhere to lock mouse", 2000);
+}
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+camera.position.copy(playerStart);
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,1202 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>V13 Games</title>
+
+<link rel="icon" type="image/png" sizes="32x32" href="assets/V13_LOGO.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/V13_LOGO.png">
+<link rel="apple-touch-icon" href="assets/V13_LOGO.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+/* ── BASE CSS VARIABLES & FALLBACK ── */
+:root {
+  --bg: #080d14;
+  --card: #0c1520;
+  --card-border: rgba(34,193,195,0.08);
+  --accent: #22c1c3;
+  --accent2: #1a8f91;
+  --muted: #6b7e8a;
+  --text: #ddeef2;
+  --glow: rgba(34,193,195,0.15);
+  --btn-text: #021a1b;
+  --btn-hover: #2de0e2;
+  --grid-color: rgba(34,193,195,0.03);
+  --card-hover-border: rgba(34,193,195,0.25);
+  --card-hover-glow: rgba(34,193,195,0.1);
+  --thumb-bg-1: #0a1825;
+  --thumb-bg-2: #0f2030;
+  --modal-overlay: rgba(4, 8, 14, 0.88);
+}
+
+/* ── 24 UNIQUE HOURLY COLOR SCHEMES ── */
+
+/* 12 AM (Dark - Obsidian Teal) */
+html.hour-0 {
+  --bg: #020b12; --card: #061622; --card-border: rgba(0, 180, 180, 0.15);
+  --accent: #00cece; --accent2: #005f5f; --muted: #416a75; --glow: rgba(0, 206, 206, 0.15);
+  --btn-text: #011218; --btn-hover: #00ffff; --grid-color: rgba(0, 206, 206, 0.03);
+  --card-hover-border: rgba(0, 206, 206, 0.4); --card-hover-glow: rgba(0, 206, 206, 0.15); --thumb-bg-1: #031018; --thumb-bg-2: #071f2b;
+}
+
+/* 1 AM (Dark - Midnight Purple) */
+html.hour-1 {
+  --bg: #090312; --card: #140824; --card-border: rgba(147, 51, 234, 0.15);
+  --accent: #a855f7; --accent2: #581c87; --muted: #6b5280; --glow: rgba(168, 85, 247, 0.15);
+  --btn-text: #120321; --btn-hover: #c084fc; --grid-color: rgba(168, 85, 247, 0.03);
+  --card-hover-border: rgba(168, 85, 247, 0.4); --card-hover-glow: rgba(168, 85, 247, 0.15); --thumb-bg-1: #0d041c; --thumb-bg-2: #1b0a33;
+}
+
+/* 2 AM (Dark - Abyss Blue) */
+html.hour-2 {
+  --bg: #020817; --card: #0a142a; --card-border: rgba(30, 64, 175, 0.18);
+  --accent: #3b82f6; --accent2: #1e3a8a; --muted: #475569; --glow: rgba(59, 130, 246, 0.15);
+  --btn-text: #031024; --btn-hover: #60a5fa; --grid-color: rgba(59, 130, 246, 0.03);
+  --card-hover-border: rgba(59, 130, 246, 0.4); --card-hover-glow: rgba(59, 130, 246, 0.15); --thumb-bg-1: #05122b; --thumb-bg-2: #0f244a;
+}
+
+/* 3 AM (Dark - Blood Red) */
+html.hour-3 {
+  --bg: #0d0002; --card: #1e0206; --card-border: rgba(185, 28, 28, 0.25);
+  --accent: #dc2626; --accent2: #450a0a; --muted: #7f3d43; --glow: rgba(220, 38, 38, 0.22);
+  --btn-text: #120002; --btn-hover: #f87171; --grid-color: rgba(220, 38, 38, 0.04);
+  --card-hover-border: rgba(220, 38, 38, 0.5); --card-hover-glow: rgba(220, 38, 38, 0.2); --thumb-bg-1: #1a0004; --thumb-bg-2: #33030b;
+}
+
+/* 4 AM (Dark - Pitch Emerald) */
+html.hour-4 {
+  --bg: #020f08; --card: #061f12; --card-border: rgba(22, 101, 52, 0.18);
+  --accent: #10b981; --accent2: #064e3b; --muted: #436e58; --glow: rgba(16, 185, 129, 0.15);
+  --btn-text: #01170d; --btn-hover: #34d399; --grid-color: rgba(16, 185, 129, 0.03);
+  --card-hover-border: rgba(16, 185, 129, 0.4); --card-hover-glow: rgba(16, 185, 129, 0.15); --thumb-bg-1: #04170d; --thumb-bg-2: #0b2e1b;
+}
+
+/* 5 AM (Dark - Dark Gold) */
+html.hour-5 {
+  --bg: #120e02; --card: #241b06; --card-border: rgba(146, 64, 14, 0.18);
+  --accent: #f59e0b; --accent2: #78350f; --muted: #735d3d; --glow: rgba(245, 158, 11, 0.15);
+  --btn-text: #1c1301; --btn-hover: #fbbf24; --grid-color: rgba(245, 158, 11, 0.03);
+  --card-hover-border: rgba(245, 158, 11, 0.4); --card-hover-glow: rgba(245, 158, 11, 0.15); --thumb-bg-1: #1a1304; --thumb-bg-2: #33240a;
+}
+
+/* 6 AM (Dark - Steel Blue) */
+html.hour-6 {
+  --bg: #060c12; --card: #0e1a26; --card-border: rgba(71, 85, 105, 0.2);
+  --accent: #64748b; --accent2: #334155; --muted: #526075; --glow: rgba(100, 116, 139, 0.15);
+  --btn-text: #09101a; --btn-hover: #94a3b8; --grid-color: rgba(100, 116, 139, 0.03);
+  --card-hover-border: rgba(148, 163, 184, 0.4); --card-hover-glow: rgba(100, 116, 139, 0.15); --thumb-bg-1: #0c1521; --thumb-bg-2: #18283d;
+}
+
+/* 7 AM (Bright Electric Cyan) */
+html.hour-7 {
+  --bg: #080d14; --card: #0c1520; --card-border: rgba(34,193,195,0.08);
+  --accent: #22c1c3; --accent2: #1a8f91; --muted: #6b7e8a; --glow: rgba(34,193,195,0.15);
+  --btn-text: #021a1b; --btn-hover: #2de0e2; --grid-color: rgba(34,193,195,0.03);
+  --card-hover-border: rgba(34,193,195,0.25); --card-hover-glow: rgba(34,193,195,0.1); --thumb-bg-1: #0a1825; --thumb-bg-2: #0f2030;
+}
+
+/* 8 AM (Bright Neon Pink) */
+html.hour-8 {
+  --bg: #0d020a; --card: #1c0816; --card-border: rgba(244, 63, 94, 0.18);
+  --accent: #f43f5e; --accent2: #881337; --muted: #835263; --glow: rgba(244, 63, 94, 0.2);
+  --btn-text: #1a020a; --btn-hover: #fb7185; --grid-color: rgba(244, 63, 94, 0.04);
+  --card-hover-border: rgba(244, 63, 94, 0.4); --card-hover-glow: rgba(244, 63, 94, 0.18); --thumb-bg-1: #170412; --thumb-bg-2: #300a26;
+}
+
+/* 9 AM (Bright Acid Lime) */
+html.hour-9 {
+  --bg: #030d04; --card: #0a1c0c; --card-border: rgba(132, 204, 22, 0.18);
+  --accent: #84cc16; --accent2: #3f6212; --muted: #5e783a; --glow: rgba(132, 204, 22, 0.2);
+  --btn-text: #091a02; --btn-hover: #a3e635; --grid-color: rgba(132, 204, 22, 0.04);
+  --card-hover-border: rgba(132, 204, 22, 0.4); --card-hover-glow: rgba(132, 204, 22, 0.18); --thumb-bg-1: #08170a; --thumb-bg-2: #123015;
+}
+
+/* 10 AM (Bright Sunburst Yellow) */
+html.hour-10 {
+  --bg: #0d0b02; --card: #181808; --card-border: rgba(234, 179, 8, 0.18);
+  --accent: #eab308; --accent2: #854d0e; --muted: #7a6e42; --glow: rgba(234, 179, 8, 0.2);
+  --btn-text: #1a1401; --btn-hover: #fde047; --grid-color: rgba(234, 179, 8, 0.04);
+  --card-hover-border: rgba(234, 179, 8, 0.4); --card-hover-glow: rgba(234, 179, 8, 0.18); --thumb-bg-1: #171304; --thumb-bg-2: #2e2609;
+}
+
+/* 11 AM (Bright Amber Orange) */
+html.hour-11 {
+  --bg: #0d0602; --card: #180e08; --card-border: rgba(249, 115, 22, 0.18);
+  --accent: #f97316; --accent2: #9a3412; --muted: #805844; --glow: rgba(249, 115, 22, 0.2);
+  --btn-text: #1a0a01; --btn-hover: #fb923c; --grid-color: rgba(249, 115, 22, 0.04);
+  --card-hover-border: rgba(249, 115, 22, 0.4); --card-hover-glow: rgba(249, 115, 22, 0.18); --thumb-bg-1: #170b04; --thumb-bg-2: #30170a;
+}
+
+/* 12 PM (Bright Hyper Violet) */
+html.hour-12 {
+  --bg: #08030d; --card: #12081c; --card-border: rgba(192, 38, 211, 0.18);
+  --accent: #c026d3; --accent2: #701a75; --muted: #744e78; --glow: rgba(192, 38, 211, 0.2);
+  --btn-text: #140217; --btn-hover: #e879f9; --grid-color: rgba(192, 38, 211, 0.04);
+  --card-hover-border: rgba(192, 38, 211, 0.4); --card-hover-glow: rgba(192, 38, 211, 0.18); --thumb-bg-1: #10051a; --thumb-bg-2: #240c38;
+}
+
+/* 1 PM (Bright Laser Sky Blue) */
+html.hour-13 {
+  --bg: #020b0e; --card: #08181e; --card-border: rgba(6, 182, 212, 0.18);
+  --accent: #06b6d4; --accent2: #164e63; --muted: #4e6f78; --glow: rgba(6, 182, 212, 0.2);
+  --btn-text: #01151a; --btn-hover: #22d3ee; --grid-color: rgba(6, 182, 212, 0.04);
+  --card-hover-border: rgba(6, 182, 212, 0.4); --card-hover-glow: rgba(6, 182, 212, 0.18); --thumb-bg-1: #041217; --thumb-bg-2: #0a2630;
+}
+
+/* 2 PM (Bright Hot Crimson) */
+html.hour-14 {
+  --bg: #0f0206; --card: #1e0810; --card-border: rgba(225, 29, 72, 0.18);
+  --accent: #e11d48; --accent2: #881337; --muted: #804753; --glow: rgba(225, 29, 72, 0.2);
+  --btn-text: #1f0107; --btn-hover: #f43f5e; --grid-color: rgba(225, 29, 72, 0.04);
+  --card-hover-border: rgba(225, 29, 72, 0.4); --card-hover-glow: rgba(225, 29, 72, 0.18); --thumb-bg-1: #1a040b; --thumb-bg-2: #360a19;
+}
+
+/* 3 PM (Dark Plum Purple) */
+html.hour-15 {
+  --bg: #0b030a; --card: #180816; --card-border: rgba(162, 28, 175, 0.15);
+  --accent: #d946ef; --accent2: #701a75; --muted: #704a75; --glow: rgba(217, 70, 239, 0.15);
+  --btn-text: #17021a; --btn-hover: #f0abfc; --grid-color: rgba(217, 70, 239, 0.03);
+  --card-hover-border: rgba(217, 70, 239, 0.4); --card-hover-glow: rgba(217, 70, 239, 0.15); --thumb-bg-1: #120412; --thumb-bg-2: #290a29;
+}
+
+/* 4 PM (Dark Indigo Night) */
+html.hour-16 {
+  --bg: #04030d; --card: #0c0a1e; --card-border: rgba(79, 70, 229, 0.15);
+  --accent: #6366f1; --accent2: #312e81; --muted: #545678; --glow: rgba(99, 102, 241, 0.15);
+  --btn-text: #080821; --btn-hover: #818cf8; --grid-color: rgba(99, 102, 241, 0.03);
+  --card-hover-border: rgba(99, 102, 241, 0.4); --card-hover-glow: rgba(99, 102, 241, 0.15); --thumb-bg-1: #08061a; --thumb-bg-2: #131036;
+}
+
+/* 5 PM (Dark Bronze Sunset) */
+html.hour-17 {
+  --bg: #0f0803; --card: #1e1208; --card-border: rgba(194, 65, 12, 0.15);
+  --accent: #ea580c; --accent2: #7c2d12; --muted: #7a5a4a; --glow: rgba(234, 88, 12, 0.15);
+  --btn-text: #1f0a01; --btn-hover: #f97316; --grid-color: rgba(234, 88, 12, 0.03);
+  --card-hover-border: rgba(234, 88, 12, 0.4); --card-hover-glow: rgba(234, 88, 12, 0.15); --thumb-bg-1: #1a0e05; --thumb-bg-2: #331b0b;
+}
+
+/* 6 PM (Dark Violet Night) */
+html.hour-18 {
+  --bg: #06020c; --card: #10081e; --card-border: rgba(126, 34, 206, 0.15);
+  --accent: #9333ea; --accent2: #581c87; --muted: #644a78; --glow: rgba(147, 51, 234, 0.15);
+  --btn-text: #10021c; --btn-hover: #a855f7; --grid-color: rgba(147, 51, 234, 0.03);
+  --card-hover-border: rgba(147, 51, 234, 0.4); --card-hover-glow: rgba(147, 51, 234, 0.15); --thumb-bg-1: #0e041a; --thumb-bg-2: #1e0936;
+}
+
+/* 7 PM (Dark Cyan Abyss) */
+html.hour-19 {
+  --bg: #01080a; --card: #06141a; --card-border: rgba(14, 116, 144, 0.15);
+  --accent: #0891b2; --accent2: #164e63; --muted: #43636e; --glow: rgba(8, 145, 178, 0.15);
+  --btn-text: #011014; --btn-hover: #06b6d4; --grid-color: rgba(8, 145, 178, 0.03);
+  --card-hover-border: rgba(8, 145, 178, 0.4); --card-hover-glow: rgba(8, 145, 178, 0.15); --thumb-bg-1: #031014; --thumb-bg-2: #08212b;
+}
+
+/* 8 PM (Dark Blood Ruby) */
+html.hour-20 {
+  --bg: #0d0103; --card: #1c060a; --card-border: rgba(190, 18, 60, 0.15);
+  --accent: #e11d48; --accent2: #881337; --muted: #75414d; --glow: rgba(225, 29, 72, 0.15);
+  --btn-text: #1c0106; --btn-hover: #f43f5e; --grid-color: rgba(225, 29, 72, 0.03);
+  --card-hover-border: rgba(225, 29, 72, 0.4); --card-hover-glow: rgba(225, 29, 72, 0.15); --thumb-bg-1: #170308; --thumb-bg-2: #2e0812;
+}
+
+/* 9 PM (Dark Forest Teal) */
+html.hour-21 {
+  --bg: #020c08; --card: #061a12; --card-border: rgba(15, 118, 110, 0.15);
+  --accent: #0d9488; --accent2: #134e4a; --muted: #426965; --glow: rgba(13, 148, 136, 0.15);
+  --btn-text: #011412; --btn-hover: #14b8a6; --grid-color: rgba(13, 148, 136, 0.03);
+  --card-hover-border: rgba(13, 148, 136, 0.4); --card-hover-glow: rgba(13, 148, 136, 0.15); --thumb-bg-1: #04140e; --thumb-bg-2: #092b1f;
+}
+
+/* 10 PM (Dark Charcoal Blue) */
+html.hour-22 {
+  --bg: #050912; --card: #0c1424; --card-border: rgba(30, 58, 138, 0.15);
+  --accent: #2563eb; --accent2: #1e3a8a; --muted: #4a5c80; --glow: rgba(37, 99, 235, 0.15);
+  --btn-text: #020a1c; --btn-hover: #3b82f6; --grid-color: rgba(37, 99, 235, 0.03);
+  --card-hover-border: rgba(37, 99, 235, 0.4); --card-hover-glow: rgba(37, 99, 235, 0.15); --thumb-bg-1: #081021; --thumb-bg-2: #102042;
+}
+
+/* 11 PM (Dark Deep Amethyst) */
+html.hour-23 {
+  --bg: #09020d; --card: #16061e; --card-border: rgba(126, 34, 206, 0.15);
+  --accent: #7e22ce; --accent2: #581c87; --muted: #624478; --glow: rgba(126, 34, 206, 0.15);
+  --btn-text: #11011c; --btn-hover: #9333ea; --grid-color: rgba(126, 34, 206, 0.03);
+  --card-hover-border: rgba(126, 34, 206, 0.4); --card-hover-glow: rgba(126, 34, 206, 0.15); --thumb-bg-1: #0f0317; --thumb-bg-2: #210833;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.5s ease, color 0.5s ease;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 400px;
+  background: radial-gradient(ellipse, var(--glow), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+header {
+  position: relative;
+  z-index: 1;
+  padding: 48px 24px 24px;
+  text-align: center;
+}
+
+.logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.logo-wrap img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #fff 30%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 4px;
+  font-family: 'Space Mono', monospace;
+}
+
+.search-wrap {
+  max-width: 480px;
+  margin: 20px auto 0;
+  position: relative;
+}
+
+.search-wrap::before {
+  content: '⌕';
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 1.1rem;
+  pointer-events: none;
+}
+
+input.search {
+  width: 100%;
+  padding: 10px 14px 10px 38px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+
+input.search:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+input.search::placeholder { color: var(--muted); }
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  padding: 20px 24px;
+  max-width: 1200px;
+  margin: 0 auto 40px;
+  width: 100%;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s, background 0.3s;
+  animation: fadeUp 0.4s ease both;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--card-hover-border);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px var(--card-hover-glow);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.thumb {
+  height: 100px;
+  background: linear-gradient(135deg, var(--thumb-bg-1), var(--thumb-bg-2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--card-border);
+  position: relative;
+  overflow: hidden;
+}
+
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 120%, var(--glow), transparent 70%);
+}
+
+.card-body {
+  padding: 12px 14px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+.desc {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.card-footer {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255,255,255,0.03);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  background: var(--accent);
+  color: var(--btn-text);
+  padding: 6px 14px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.8rem;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.03em;
+  transition: background 0.15s, transform 0.1s, color 0.15s;
+  display: inline-block;
+}
+
+.btn:hover {
+  background: var(--btn-hover);
+  color: #fff;
+  transform: scale(1.03);
+}
+
+.coming-soon .thumb {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* ── DEBUG TIME PANEL ── */
+#debugTimePanel {
+  position: fixed;
+  bottom: 50px;
+  right: 15px;
+  z-index: 999;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(8px);
+}
+
+#debugTimePanel label {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+#debugTimePanel select {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--card-border);
+  color: var(--text);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+  outline: none;
+}
+
+/* ── CHANGELOG MODAL ── */
+#changelogOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: var(--modal-overlay);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: clFadeIn 0.3s ease both;
+}
+
+#changelogOverlay.hidden {
+  display: none;
+}
+
+@keyframes clFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+#changelogBox {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 660px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 0 0 1px var(--card-hover-glow),
+    0 24px 64px rgba(0,0,0,0.7),
+    0 0 80px var(--glow);
+  animation: clSlideUp 0.35s cubic-bezier(0.22,1,0.36,1) both;
+  overflow: hidden;
+}
+
+@keyframes clSlideUp {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* top scan-line accent */
+#changelogBox::before {
+  content: '';
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  flex-shrink: 0;
+}
+
+.cl-header {
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--card-border);
+  flex-shrink: 0;
+}
+
+.cl-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  opacity: 0.8;
+}
+
+.cl-version {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  background: linear-gradient(120deg, #fff 40%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.2;
+}
+
+.cl-date {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.cl-quote {
+  margin: 12px 22px 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent);
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 0 6px 6px 0;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text);
+  font-style: italic;
+  line-height: 1.6;
+  flex-shrink: 0;
+}
+
+.cl-quote::before {
+  content: '// ';
+  color: var(--accent);
+  font-style: normal;
+}
+
+.cl-body {
+  padding: 16px 22px 18px;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+
+.cl-body::-webkit-scrollbar { width: 4px; }
+.cl-body::-webkit-scrollbar-track { background: transparent; }
+.cl-body::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+
+.cl-section {
+  margin-bottom: 18px;
+}
+
+.cl-section:last-child {
+  margin-bottom: 0;
+}
+
+.cl-section-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cl-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--card-border);
+}
+
+.cl-items {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cl-items li {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: #a8c4cc;
+  line-height: 1.55;
+  padding-left: 16px;
+  position: relative;
+}
+
+.cl-items li::before {
+  content: '›';
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.cl-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.cl-dismiss {
+  background: var(--accent);
+  color: var(--btn-text);
+  border: none;
+  padding: 8px 22px;
+  border-radius: 7px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s, color 0.15s;
+}
+
+.cl-dismiss:hover {
+  background: var(--btn-hover);
+  color: #fff;
+  transform: scale(1.03);
+}
+
+.cl-hint {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+
+/* music player bar */
+#musicBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: var(--card);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--card-border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  transform: translateY(100%);
+  transition: transform 0.4s ease;
+}
+
+#musicBar.visible { transform: translateY(0); }
+
+#musicBar .track-name {
+  flex: 1;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#musicBar .music-btn {
+  background: none;
+  border: 1px solid var(--card-border);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  transition: background 0.15s, color 0.15s;
+}
+
+#musicBar .music-btn:hover {
+  background: var(--accent);
+  color: var(--btn-text);
+}
+
+.music-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.5s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
+}
+
+footer {
+  color: var(--muted);
+  text-align: center;
+  padding: 16px 12px 80px;
+  border-top: 1px solid rgba(255,255,255,0.03);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  line-height: 1.9;
+  position: relative;
+  z-index: 1;
+}
+
+footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <h1>V13 Games</h1>
+  </div>
+  <p class="lead">// bookmark this page for quick access</p>
+  <div class="search-wrap">
+    <input id="q" class="search" placeholder="Search games..." autocomplete="off" />
+  </div>
+</header>
+
+<div class="wrap" id="list"></div>
+
+<footer>
+  <div>Created by Vireo13 and ChatGPT &mdash; ChatGPT did 98% of the work</div>
+  <div>Please make sure all work is completed before playing.</div>
+  <div>Found a bug or issue? Tell me in person!</div>
+</footer>
+
+<div id="debugTimePanel">
+  <label>🛠️ Hour:</label>
+  <select id="debugHourSelect">
+    <option value="real">Real Time</option>
+    <option value="0">12 AM (Obsidian Teal)</option>
+    <option value="1">1 AM (Midnight Purple)</option>
+    <option value="2">2 AM (Abyss Blue)</option>
+    <option value="3">3 AM (Blood Red)</option>
+    <option value="4">4 AM (Pitch Emerald)</option>
+    <option value="5">5 AM (Dark Gold)</option>
+    <option value="6">6 AM (Steel Blue)</option>
+    <option value="7">7 AM (Electric Cyan)</option>
+    <option value="8">8 AM (Neon Pink)</option>
+    <option value="9">9 AM (Acid Lime)</option>
+    <option value="10">10 AM (Sunburst Yellow)</option>
+    <option value="11">11 AM (Amber Orange)</option>
+    <option value="12">12 PM (Hyper Violet)</option>
+    <option value="13">1 PM (Sky Blue)</option>
+    <option value="14">2 PM (Hot Crimson)</option>
+    <option value="15">15 (Plum Purple)</option>
+    <option value="16">16 (Indigo Night)</option>
+    <option value="17">17 (Bronze Sunset)</option>
+    <option value="18">18 (Violet Night)</option>
+    <option value="19">19 (Cyan Abyss)</option>
+    <option value="20">20 (Blood Ruby)</option>
+    <option value="21">21 (Forest Teal)</option>
+    <option value="22">22 (Charcoal Blue)</option>
+    <option value="23">23 (Deep Amethyst)</option>
+  </select>
+</div>
+
+<div id="changelogOverlay" class="hidden">
+  <div id="changelogBox">
+    <div class="cl-header">
+      <div class="cl-tag">patch notes</div>
+      <div class="cl-version" id="clVersion">—</div>
+      <div class="cl-date" id="clDate"></div>
+    </div>
+    <div class="cl-quote" id="clQuote"></div>
+    <div class="cl-body" id="clBody"></div>
+    <div class="cl-footer">
+      <span class="cl-hint">shown once per version</span>
+      <button class="cl-dismiss" id="clDismiss">LET'S GO →</button>
+    </div>
+  </div>
+</div>
+
+<div id="musicBar">
+  <div class="music-dot"></div>
+  <span>NOW PLAYING</span>
+  <span class="track-name" id="trackName">—</span>
+  <button class="music-btn" id="skipBtn">SKIP</button>
+  <button class="music-btn" id="muteBtn">MUTE</button>
+</div>
+
+<audio id="bgAudio" preload="auto"></audio>
+
+<script>
+// ── DYNAMIC 24-HOUR UNIQUE COLOR SWITCHER ──
+let overrideHour = null;
+
+function applyTheme() {
+  const currentHour = overrideHour !== null ? overrideHour : new Date().getHours();
+  
+  // Remove existing hour classes
+  for (let i = 0; i < 24; i++) {
+    document.documentElement.classList.remove(`hour-${i}`);
+  }
+  
+  // Apply specific hour class
+  document.documentElement.classList.add(`hour-${currentHour}`);
+}
+
+// Initial theme setup
+applyTheme();
+
+// Debug controller listener
+document.getElementById('debugHourSelect').addEventListener('change', (e) => {
+  const val = e.target.value;
+  if (val === 'real') {
+    overrideHour = null;
+  } else {
+    overrideHour = parseInt(val, 10);
+  }
+  applyTheme();
+});
+</script>
+
+<script>
+const games = [
+  {id:"bulletstorm",        title:"BulletStorm",               desc:"Survive endless waves of bullets."},
+  // {id:"bulletstorm-2",      title:"BulletStorm II",            desc:"No more random generation. No luck. All skill. No mercy."}, // not releasing yet
+  {id:"snake",              title:"Snake",                     desc:"Classic snake game, smooth and simple."},
+  {id:"flappy-bird",        title:"flappy yellow potato",      desc:"i cant legally describe that as a bird anymore"},
+  {id:"tower-defense",      title:"Tower Defense",             desc:"Build towers, defend your base, and survive waves of enemies!"},
+  {id:"The-Tuna-Of-Wisdom", title:"The Tuna of Wisdom",        desc:"Seek the wisdom offered by the Tuna of Wisdom."},
+  {id:"triangular-movement-game", title:"Triangular Movement Game", desc:"I finally fixed it yay"},
+  {id:"wall",               title:"wall",                      desc:"Argue with a wall, go to court, eat rocks, get arrested, and die."},
+  {id:"slither-game",       title:"slither thing i guess",     desc:"slither.io but bootleg"},
+  {id:"portal-maybe",       title:"portal thing?",             desc:"is 3d so make sure you have a mouse"},
+  // {id:"godot-game",         title:"first godot 'game'",        desc:"its really bad but its my first one"},
+  {id:"pih",                title:"PIH: THE RECKONING",        desc:"A bullet hell of profound stupidity."},
+  {id:"slope",              title:"ball on inclined plane game", desc:"gemini is pretty good at this"},
+  {id:"minesweeper",        title:"minesweeper",               desc:"literally just minesweeper"},
+  // {id:"pokemon-clone",      title:"bad pokemon clone",         desc:"a bad clone of pokemon it barely works"},
+  {id:"rhythm-game",        title:"BeatGroove",                desc:"A Guitar Hero style rhythm game that uses only one key"},
+  {id:"rainbow-f22-clicker",title:"Rainbow F-22 Clicker",      desc:"Wonderful game with a wonderful stolen soundtrack."},
+  {id:"breakout",           title:"Breakout",                  desc:"Just classic breakout, nothing too special."},
+  {id:"wordle",             title:"Wordle",                    desc:"Its Wordle. Daily and Unlimited."},
+  {id:"2048",               title:"2048",                      desc:"Its that one game yay I guess"},
+  {id:"block-blast",        title:"Block Blast",               desc:"I decided to make a block blast clone"},
+  {id:"paperio",            title:"Paper.io",                  desc:"A clone of paper.io thats it nothing special"},
+  {id:"stack",              title:"That One Stacking Game",    desc:"Stack blocks."},
+  {id:"suika-game",         title:"Suika Game",                desc:"the watermelon game yk"}
+];
+
+const list = document.getElementById('list');
+
+function render(filter = '') {
+  list.innerHTML = '';
+  const filtered = games.filter(g =>
+    g.title.toLowerCase().includes(filter.toLowerCase()) ||
+    g.desc.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  filtered.forEach((g, i) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.style.animationDelay = `${i * 0.04}s`;
+    const hasTrophy = g.id === "bulletstorm" && localStorage.getItem("beatLevel6");
+    el.innerHTML = `
+      <div class="thumb">${g.title}${hasTrophy ? " 🏆" : ""}</div>
+      <div class="card-body">
+        <div class="title">${g.title}</div>
+        <div class="desc">${g.desc}</div>
+      </div>
+      <div class="card-footer">
+        <a class="btn" href="../GameLibrary/${g.id}/index.html">Play →</a>
+      </div>`;
+    list.appendChild(el);
+  });
+
+  if (filter.trim() === '') {
+    const cs = document.createElement('div');
+    cs.className = 'card coming-soon';
+    cs.style.animationDelay = `${filtered.length * 0.04}s`;
+    cs.innerHTML = `
+      <div class="thumb">...</div>
+      <div class="card-body">
+        <div class="title">Coming Soon</div>
+        <div class="desc">Stay tuned for future releases.</div>
+      </div>
+      <div class="card-footer"></div>`;
+    list.appendChild(cs);
+  }
+}
+
+render();
+document.getElementById('q').addEventListener('input', e => render(e.target.value));
+</script>
+
+<script>
+// ── CHANGELOG LOADER ──
+// Reads version.txt, parses it, and shows the modal if the version is new.
+
+function parseVersionTxt(raw) {
+  const lines = raw.split('\n');
+
+  // Line 0: "V13 Games vX.X.X (date)"
+  const headerMatch = lines[0].match(/^V13 Games\s+(v[\S]+)\s+\(([^)]+)\)/);
+  const version = headerMatch ? headerMatch[1] : 'unknown';
+  const date    = headerMatch ? headerMatch[2] : '';
+
+  // Quote line
+  let quote = '';
+  for (const l of lines) {
+    const qm = l.match(/^quote o' the update:\s*"(.+)"/);
+    if (qm) { quote = qm[1]; break; }
+  }
+
+  // Parse indented bullet sections by top-level block name
+  function parseBlock(blockName) {
+    const result = [];
+    let inBlock = false;
+    let currentSection = null;
+    for (const raw_line of lines) {
+      const trimmed = raw_line.trim();
+      if (trimmed.toLowerCase() === blockName + ':') { inBlock = true; continue; }
+      if (inBlock && trimmed !== '' && !raw_line.startsWith('    ') && !raw_line.startsWith('\t')) break;
+      if (!inBlock) continue;
+      const sectionMatch = trimmed.match(/^(.+):$/);
+      if (sectionMatch && !trimmed.startsWith('-')) {
+        currentSection = { title: sectionMatch[1], items: [] };
+        result.push(currentSection);
+        continue;
+      }
+      if (trimmed.startsWith('- ')) {
+        // flat block (no sub-sections) — auto-create one unnamed section
+        if (!currentSection) { currentSection = { title: null, items: [] }; result.push(currentSection); }
+        currentSection.items.push(trimmed.slice(2));
+      }
+    }
+    return result;
+  }
+
+  const sections   = parseBlock('changelog');
+  const randomStuff = parseBlock('random stuff');
+
+  return { version, date, quote, sections, randomStuff };
+}
+
+function buildSectionHTML(sections) {
+  return sections.map(s => `
+    <div class="cl-section">
+      ${s.title ? `<div class="cl-section-title">${escHtml(s.title)}</div>` : ''}
+      <ul class="cl-items">
+        ${s.items.map(item => `<li>${escHtml(item)}</li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+}
+
+function buildChangelogHTML(sections, randomStuff) {
+  let html = sections.length
+    ? buildSectionHTML(sections)
+    : '<p style="font-family:\'Space Mono\',monospace;font-size:0.75rem;color:var(--muted)">No changelog entries found.</p>';
+  if (randomStuff && randomStuff.length && randomStuff.some(s => s.items.length)) {
+    html += `
+      <div class="cl-section">
+        <div class="cl-section-title" style="color:var(--muted);opacity:0.7">random stuff</div>
+        <ul class="cl-items" style="opacity:0.65">
+          ${randomStuff.flatMap(s => s.items).map(item => `<li>${escHtml(item)}</li>`).join('')}
+        </ul>
+      </div>`;
+  }
+  return html;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function initChangelog() {
+  let raw;
+  try {
+    const resp = await fetch('version.txt?_=' + Date.now());
+    if (!resp.ok) return; // silently skip if file missing
+    raw = await resp.text();
+  } catch (e) {
+    return; // offline or missing, don't crash
+  }
+
+  const { version, date, quote, sections, randomStuff } = parseVersionTxt(raw);
+  const seenKey = 'v13_seenVersion';
+  const seen = localStorage.getItem(seenKey);
+
+  if (seen === version) return; // already seen this version
+
+  // Populate modal
+  document.getElementById('clVersion').textContent = version;
+  document.getElementById('clDate').textContent = date ? '// ' + date : '';
+  document.getElementById('clQuote').textContent = quote;
+  document.getElementById('clBody').innerHTML = buildChangelogHTML(sections, randomStuff);
+
+  // Show modal
+  const overlay = document.getElementById('changelogOverlay');
+  overlay.classList.remove('hidden');
+
+  // Dismiss
+  document.getElementById('clDismiss').addEventListener('click', () => {
+    localStorage.setItem(seenKey, version);
+    overlay.style.animation = 'none';
+    overlay.style.opacity = '0';
+    overlay.style.transition = 'opacity 0.25s ease';
+    setTimeout(() => overlay.classList.add('hidden'), 260);
+  });
+}
+
+initChangelog();
+</script>
+
+<script>
+// --- Music player ---
+const tracks = [
+  { file: "assets/bg1.mp3", name: "Track 1" },
+  { file: "assets/bg2.mp3", name: "Track 2" },
+  { file: "assets/bg3.mp3", name: "Creo - Nautilus" },
+];
+
+const audio = document.getElementById('bgAudio');
+const musicBar = document.getElementById('musicBar');
+const trackNameEl = document.getElementById('trackName');
+const skipBtn = document.getElementById('skipBtn');
+const muteBtn = document.getElementById('muteBtn');
+
+let currentTrack = -1;
+let muted = false;
+
+function shuffle(arr) {
+  const a = [...arr.keys()];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let queue = shuffle(tracks);
+let queuePos = 0;
+
+function playNext() {
+  if (queuePos >= queue.length) {
+    queue = shuffle(tracks);
+    queuePos = 0;
+  }
+  currentTrack = queue[queuePos++];
+  const t = tracks[currentTrack];
+  audio.src = t.file;
+  audio.volume = muted ? 0 : 0.2;
+  audio.play().catch(() => {});
+  trackNameEl.textContent = t.name;
+  musicBar.classList.add('visible');
+}
+
+audio.addEventListener('ended', playNext);
+skipBtn.addEventListener('click', playNext);
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  audio.volume = muted ? 0 : 0.4;
+  muteBtn.textContent = muted ? 'UNMUTE' : 'MUTE';
+});
+
+document.addEventListener('click', () => {
+  if (audio.paused && tracks.length > 0) playNext();
+}, { once: true });
+</script>
+
+<script>
+// Terms acceptance
+const agreed = localStorage.getItem("v13_termsAccepted");
+if (!agreed) {
+  const iframe = document.createElement("iframe");
+  iframe.src = "terms.html";
+  iframe.style.position = "fixed";
+  iframe.style.top = 0;
+  iframe.style.left = 0;
+  iframe.style.width = "100%";
+  iframe.style.height = "100%";
+  iframe.style.border = "none";
+  iframe.style.zIndex = 9999;
+  document.body.appendChild(iframe);
+
+  window.addEventListener("message", e => {
+    if (e.data === "termsAccepted") {
+      localStorage.setItem("v13_termsAccepted", "true");
+      iframe.remove();
+    }
+  });
+}
+</script>
+
+<script>
+// --- Hidden 3D Prototype Easter Egg ---
+let secretInput = "";
+const secretCode = "3D";
+
+document.addEventListener("keydown", e => {
+  if (e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
+    secretInput += e.key.toUpperCase();
+    if (!secretCode.startsWith(secretInput)) secretInput = "";
+    if (secretInput === secretCode) {
+      unlock3DPrototype();
+      secretInput = "";
+    }
+  }
+});
+
+function unlock3DPrototype() {
+  alert(
+    "3D Prototype Unlocked!\n" +
+    "This is an early-stage 3D engine demo.\n" +
+    "- W/A/S/D to move\n" +
+    "- Arrow keys to rotate/view\n" +
+    "- It's optimized but still a prototype; things may look rough.\n\n" +
+    "Enjoy experimenting with early access!"
+  );
+
+  const protoCard = document.createElement("div");
+  protoCard.className = "card";
+  protoCard.innerHTML = `
+    <div class="thumb">3D Prototype</div>
+    <div class="card-body">
+      <div class="title">3D Engine Early Access</div>
+      <div class="desc">Explore a 3D engine prototype. W/A/S/D to move, arrow keys to look around.</div>
+    </div>
+    <div class="card-footer">
+      <a class="btn" href="../GameLibrary/raycaster-prototype/index.html">Play →</a>
+    </div>`;
+  list.prepend(protoCard);
+}
+</script>
+
+</body>
+</html>

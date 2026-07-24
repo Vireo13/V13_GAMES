@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BeatGroove // Rhythm Track</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0c0814;
+  --panel: rgba(28, 18, 42, 0.88);
+  --accent: #ff2a6d;
+  --cyan: #00f0ff;
+  --yellow: #ffcc00;
+  --green: #05ffa1;
+  --purple: #9d4edd;
+  --text: #ffffff;
+  --subtext: #bca8da;
+  --border: #4d3870;
+  --shadow: rgba(0, 0, 0, 0.6);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: 'Fredoka', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  user-select: none;
+}
+
+#canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+.ui-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.interactive { pointer-events: auto; }
+
+.card {
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  border: 3px solid var(--border);
+  box-shadow: 0 20px 50px var(--shadow), 0 0 20px rgba(157, 78, 221, 0.2);
+  border-radius: 28px;
+  padding: 32px 36px;
+  text-align: center;
+  max-width: 580px;
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.85) translateY(20px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 3rem;
+  font-weight: 900;
+  background: linear-gradient(180deg, #fff 0%, var(--yellow) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 0 #b38f00);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+h2 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.8rem;
+  color: var(--cyan);
+  filter: drop-shadow(0 3px 0 #0099a3);
+  letter-spacing: 1px;
+}
+
+p { color: var(--subtext); font-size: 1.05rem; }
+
+.btn {
+  background: linear-gradient(180deg, #ff4081 0%, var(--accent) 100%);
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+  padding: 12px 20px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 16px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  box-shadow: 0 6px 0 #b3003b, 0 10px 20px rgba(255, 42, 109, 0.4);
+  transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.btn:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 9px 0 #b3003b, 0 14px 25px rgba(255, 42, 109, 0.6);
+  filter: brightness(1.15);
+}
+
+.btn:active {
+  transform: translateY(3px) scale(0.98);
+  box-shadow: 0 2px 0 #b3003b;
+}
+
+.btn-secondary {
+  background: linear-gradient(180deg, #33f3ff 0%, var(--cyan) 100%);
+  color: #05232a;
+  box-shadow: 0 6px 0 #0099a3, 0 10px 20px rgba(0, 240, 255, 0.3);
+}
+.btn-secondary:hover {
+  box-shadow: 0 9px 0 #0099a3, 0 14px 25px rgba(0, 240, 255, 0.5);
+}
+.btn-secondary:active { box-shadow: 0 2px 0 #0099a3; }
+
+.btn-purple {
+  background: linear-gradient(180deg, #b565ff 0%, var(--purple) 100%);
+  box-shadow: 0 6px 0 #672da8, 0 10px 20px rgba(157, 78, 221, 0.4);
+}
+.btn-purple:hover { box-shadow: 0 9px 0 #672da8, 0 14px 25px rgba(157, 78, 221, 0.6); }
+
+.btn-mode {
+  background: rgba(255,255,255,0.05);
+  border: 2px solid var(--border);
+  color: var(--subtext);
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.95rem;
+}
+.btn-mode.active {
+  background: var(--purple);
+  color: #fff;
+  border-color: #c77dff;
+  box-shadow: 0 0 12px rgba(157, 78, 221, 0.6);
+}
+
+.btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.file-label {
+  display: block;
+  background: rgba(255,255,255,0.03);
+  border: 2px dashed var(--border);
+  padding: 14px;
+  border-radius: 16px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--cyan);
+  transition: all 0.2s ease;
+}
+
+.file-label:hover {
+  border-color: var(--cyan);
+  background: rgba(0, 240, 255, 0.08);
+}
+
+#hud {
+  position: fixed;
+  top: 24px; left: 24px; right: 24px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.hud-pill {
+  background: rgba(38, 27, 56, 0.85);
+  backdrop-filter: blur(8px);
+  border: 2px solid var(--border);
+  padding: 8px 20px;
+  border-radius: 40px;
+  box-shadow: 0 8px 20px var(--shadow);
+}
+
+#bossBarContainer {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 380px;
+  background: rgba(0,0,0,0.6);
+  border: 2px solid #ff2a6d;
+  border-radius: 20px;
+  padding: 6px;
+  display: none;
+  z-index: 6;
+}
+
+#bossBar {
+  height: 16px;
+  background: linear-gradient(90deg, #ff0055, #ffcc00);
+  border-radius: 12px;
+  width: 100%;
+  transition: width 0.15s ease-out;
+}
+
+#judgementText {
+  position: fixed;
+  top: 72%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Outfit', sans-serif;
+  font-size: 4rem;
+  font-weight: 900;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.08s ease, transform 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0,0,0,0.25);
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.05);
+  font-weight: 700;
+}
+
+.key-btn {
+  background: var(--border);
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+}
+
+input[type=range] { accent-color: var(--cyan); cursor: pointer; }
+
+#recIndicator {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #ff0055, #ff2a6d);
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 900;
+  padding: 8px 24px;
+  border-radius: 30px;
+  z-index: 8;
+  display: none;
+  box-shadow: 0 0 25px rgba(255, 0, 85, 0.8);
+  animation: recPulse 0.8s infinite alternate ease-in-out;
+}
+
+@keyframes recPulse {
+  0% { transform: translateX(-50%) scale(0.96); opacity: 0.8; }
+  100% { transform: translateX(-50%) scale(1.04); opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="recIndicator">● RECORDING BEATS... TAP TO CHART</div>
+
+<div id="hud">
+  <div class="hud-pill" style="color: var(--yellow);" id="scoreTag">SCORE: 0</div>
+  <div class="hud-pill" style="color: var(--cyan);" id="comboTag">COMBO: 0</div>
+  <div class="hud-pill" style="color: var(--green);" id="accTag">ACCURACY: 100%</div>
+  <button class="btn btn-secondary interactive" id="pauseBtn" style="padding: 6px 16px; display: none;" onclick="pauseGame()">PAUSE ⏸</button>
+</div>
+
+<div id="bossBarContainer">
+  <div style="font-size: 0.85rem; font-weight: 800; color: #ff2a6d; margin-bottom: 4px; text-align: center;">⚡ RHYTHM BOSS HP ⚡</div>
+  <div id="bossBar"></div>
+</div>
+
+<div id="judgementText">PERFECT!!</div>
+
+<div class="ui-layer">
+  <div class="card interactive" id="menuModal">
+    <h1>BEATGROOVE</h1>
+    
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <span style="font-size: 0.85rem; font-weight: 700; color: var(--subtext); text-align: left;">SELECT GAME MODE</span>
+      <div class="mode-grid">
+        <button class="btn-mode active" id="mode-classic" onclick="setGameMode('classic')">CLASSIC</button>
+        <button class="btn-mode" id="mode-blind" onclick="setGameMode('blind')">BLIND CUE</button>
+        <button class="btn-mode" id="mode-boss" onclick="setGameMode('boss')">BOSS BATTLE</button>
+        <button class="btn-mode" id="mode-speed" onclick="setGameMode('speed')">SPEED SURGE</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-size: 0.85rem; font-weight: 700; color: var(--subtext); text-align: left;">TRACK LIST</span>
+      <div class="btn-grid">
+        <button class="btn" onclick="loadMainTrack('songs/Flamewall.mp3')">1. Flamewall</button>
+        <button class="btn" onclick="loadMainTrack('songs/The Only Thing They Fear Is You.mp3')">2. The Only Thing...</button>
+      </div>
+      <button class="btn btn-purple" onclick="loadMainTrack('songs/Never Gonna Give You Up.mp3')">3. Never Gonna Give You Up</button>
+    </div>
+
+    <label class="file-label">
+      <span id="fileStatus">📁 LOAD CUSTOM AUDIO FILE</span>
+      <input type="file" id="audioInput" accept="audio/*" style="display: none;" onchange="loadAudioFile(event)">
+    </label>
+
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary" style="flex: 1;" onclick="openSettings()">SETTINGS / KEYS</button>
+      <button class="btn" id="recToggleBtn" style="background: linear-gradient(180deg, #2ec4b6 0%, #2a9d8f 100%); box-shadow: 0 6px 0 #1b635a;" onclick="toggleRecordMode()">REC MODE: OFF</button>
+    </div>
+  </div>
+
+  <div class="card interactive" id="pauseModal" style="display: none;">
+    <h1 style="color: var(--yellow);">PAUSED</h1>
+    <p>Take a breath!</p>
+    <button class="btn" onclick="resumeGame()">RESUME</button>
+    <button class="btn btn-secondary" onclick="restartGame()">RESTART TRACK</button>
+    <button class="btn" style="background: linear-gradient(180deg, #ff6b6b 0%, #e76f51 100%); box-shadow: 0 6px 0 #b34328;" onclick="backToMenu()">MAIN MENU</button>
+  </div>
+
+  <div class="card interactive" id="settingsModal" style="display: none;">
+    <h2>SETTINGS & KEYS</h2>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div class="setting-row">
+        <span>NOTE SPEED</span>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="range" id="speedSlider" min="1.0" max="3.0" step="0.2" value="1.8" onchange="updateScrollSpeed(this.value)">
+          <span id="speedVal" style="color: var(--cyan); width: 45px; text-align: right;">1.8x</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>VISUALIZER STYLE</span>
+        <button class="key-btn" id="visBtn" style="background: var(--accent);" onclick="toggleVisualizerStyle()">PULSE RING</button>
+      </div>
+      <div class="setting-row"><span>PRIMARY KEY 1</span><button class="key-btn" id="kbtn-0" onclick="rebindKey(0)">SPACE</button></div>
+      <div class="setting-row"><span>PRIMARY KEY 2</span><button class="key-btn" id="kbtn-1" onclick="rebindKey(1)">ARROWUP</button></div>
+      <div class="setting-row"><span>ALT KEY 1</span><button class="key-btn" id="kbtn-2" onclick="rebindKey(2)">KEYZ</button></div>
+      <div class="setting-row"><span>ALT KEY 2</span><button class="key-btn" id="kbtn-3" onclick="rebindKey(3)">KEYX</button></div>
+    </div>
+    <button class="btn btn-secondary" onclick="closeSettings()">BACK TO MENU</button>
+  </div>
+
+  <div class="card interactive" id="recModal" style="display: none;">
+    <h1 style="color: var(--cyan);">RECORDING FINISHED</h1>
+    <p id="recStats">Recorded 0 beats!</p>
+    <button class="btn" onclick="downloadChart()">SAVE CHART (.JSON)</button>
+    <button class="btn btn-secondary" onclick="backToMenu()">MAIN MENU</button>
+  </div>
+
+  <div class="card interactive" id="endModal" style="display: none;">
+    <h1 id="endTitle" style="color: var(--green);">TRACK COMPLETE</h1>
+    <p id="endStats">Score: 0 | Accuracy: 100%</p>
+    <button class="btn" onclick="backToMenu()">MAIN MENU</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ── CONFIG & GAME MODES ──
+let currentGameMode = 'classic'; // 'classic', 'blind', 'boss', 'speed'
+let baseScrollSpeed = 1.8;
+let scrollSpeedMult = 1.8;
+let approachTime = 2.0 / scrollSpeedMult; 
+let targetScale = 1.0;
+
+let bossHP = 100;
+let maxBossHP = 100;
+
+let audioCtx = null;
+let audioBuffer = null;
+let audioSource = null;
+let analyserNode = null;
+let startTime = 0;
+let pauseOffset = 0;
+
+let isPlaying = false;
+let isPaused = false;
+let isRecording = false;
+let recordModeActive = false;
+let recordedBeats = [];
+let currentSongName = "custom_song";
+let audioDuration = 0;
+
+let notes = [];
+let particles = [];
+let bgShapes = [];
+let keyBinds = ['Space', 'ArrowUp', 'KeyZ', 'KeyX'];
+let listeningKeyIdx = -1;
+
+const visModes = ['pulse', 'bars', 'grid'];
+let currentVisIdx = 0;
+
+let score = 0, combo = 0, maxCombo = 0, totalHits = 0, accuracy = 100;
+let bgPulseScale = 1.0;
+
+for (let i = 0; i < 25; i++) {
+  bgShapes.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    size: 20 + Math.random() * 60,
+    speedX: (Math.random() - 0.5) * 20,
+    speedY: (Math.random() - 0.5) * 20,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.02,
+    color: Math.random() > 0.5 ? 'rgba(157, 78, 221, 0.06)' : 'rgba(0, 240, 255, 0.05)'
+  });
+}
+
+function setGameMode(mode) {
+  currentGameMode = mode;
+  document.querySelectorAll('.btn-mode').forEach(b => b.classList.remove('active'));
+  document.getElementById(`mode-${mode}`).classList.add('active');
+}
+
+function updateScrollSpeed(val) {
+  baseScrollSpeed = parseFloat(val);
+  scrollSpeedMult = baseScrollSpeed;
+  approachTime = 2.0 / scrollSpeedMult;
+  document.getElementById('speedVal').innerText = `${scrollSpeedMult.toFixed(1)}x`;
+}
+
+function toggleVisualizerStyle() {
+  currentVisIdx = (currentVisIdx + 1) % visModes.length;
+  const labels = ['PULSE RING', 'AUDIO BARS', 'GRID WAVE'];
+  document.getElementById('visBtn').innerText = labels[currentVisIdx];
+}
+
+function toggleRecordMode() {
+  recordModeActive = !recordModeActive;
+  const btn = document.getElementById('recToggleBtn');
+  if (recordModeActive) {
+    btn.innerText = "REC MODE: ON";
+    btn.style.background = "linear-gradient(180deg, #ff6b6b 0%, #e76f51 100%)";
+    btn.style.boxShadow = "0 6px 0 #b34328";
+  } else {
+    btn.innerText = "REC MODE: OFF";
+    btn.style.background = "linear-gradient(180deg, #2ec4b6 0%, #2a9d8f 100%)";
+    btn.style.boxShadow = "0 6px 0 #1b635a";
+  }
+}
+
+async function loadMainTrack(url) {
+  document.getElementById('fileStatus').innerText = `LOADING TRACK...`;
+  currentSongName = url.split('/').pop().replace(/\.[^/.]+$/, "");
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("File not found");
+    const arrayBuffer = await response.arrayBuffer();
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    audioDuration = audioBuffer.duration;
+
+    const jsonUrl = `songs/${currentSongName}.json`;
+    let loadedFromChart = false;
+
+    try {
+      const chartRes = await fetch(jsonUrl);
+      if (chartRes.ok) {
+        const chartData = await chartRes.json();
+        notes = chartData.map(t => ({ hitTime: t, hit: false, missed: false }));
+        loadedFromChart = true;
+      }
+    } catch (e) {}
+
+    if (!loadedFromChart && !recordModeActive) {
+      analyzeAudioBuffer(audioBuffer);
+    }
+
+    startGame();
+  } catch (err) {
+    alert(`Could not load "${url}". Place the file inside your "songs/" folder!`);
+    document.getElementById('fileStatus').innerText = `📁 LOAD CUSTOM AUDIO FILE`;
+  }
+}
+
+async function loadAudioFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  currentSongName = file.name.replace(/\.[^/.]+$/, "");
+  document.getElementById('fileStatus').innerText = `ANALYZING TRACK...`;
+  const arrayBuffer = await file.arrayBuffer();
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+  audioDuration = audioBuffer.duration;
+
+  if (!recordModeActive) {
+    analyzeAudioBuffer(audioBuffer);
+  }
+  startGame();
+}
+
+function analyzeAudioBuffer(buffer) {
+  const data = buffer.getChannelData(0);
+  const sampleRate = buffer.sampleRate;
+  const windowSize = Math.floor(sampleRate * 0.02);
+  const totalWindows = Math.floor(data.length / windowSize);
+
+  let energies = [];
+  for (let i = 0; i < totalWindows; i++) {
+    let sum = 0, start = i * windowSize;
+    for (let j = 0; j < windowSize; j++) sum += Math.abs(data[start + j]);
+    energies.push(sum / windowSize);
+  }
+
+  notes = [];
+  const history = 10;
+  let lastTime = -1;
+
+  for (let i = history; i < energies.length; i++) {
+    let avg = 0;
+    for (let h = i - history; h < i; h++) avg += energies[h];
+    avg /= history;
+
+    let timeInSec = (i * windowSize) / sampleRate;
+
+    if (energies[i] > avg * 1.22 && energies[i] > 0.015) {
+      if (timeInSec - lastTime >= 0.18 && timeInSec > 0.5) {
+        notes.push({ hitTime: timeInSec, hit: false, missed: false });
+        lastTime = timeInSec;
+      }
+    }
+  }
+}
+
+// ── STRIKE & BOSS MECHANICS ──
+function triggerStrike() {
+  targetScale = 1.35;
+  bgPulseScale = 1.15;
+
+  if (!isPlaying || isPaused) return;
+
+  const currentTime = (audioCtx.currentTime - startTime);
+  const hitX = canvas.width / 2;
+  const hitY = canvas.height * 0.83;
+
+  if (isRecording) {
+    recordedBeats.push(parseFloat(currentTime.toFixed(3)));
+    spawnParticles(hitX, hitY, "#ff2a6d");
+    showJudgement("TAP!", "#ffcc00");
+    return;
+  }
+
+  let closestIdx = -1, minDistance = Infinity, exactOffset = 0;
+
+  for (let i = 0; i < notes.length; i++) {
+    if (!notes[i].hit && !notes[i].missed) {
+      let offset = currentTime - notes[i].hitTime;
+      let absOffset = Math.abs(offset);
+      if (absOffset < minDistance) {
+        minDistance = absOffset;
+        closestIdx = i;
+        exactOffset = offset;
+      }
+    }
+  }
+
+  if (closestIdx !== -1 && minDistance <= 0.16) {
+    const note = notes[closestIdx];
+    note.hit = true;
+
+    if (exactOffset >= -0.038 && exactOffset <= 0.008) {
+      showJudgement("PERFECT!!", "#00f0ff");
+      score += 300 + (combo * 10);
+      totalHits += 1.0;
+      spawnParticles(hitX, hitY, "#00f0ff");
+      if (currentGameMode === 'boss') damageBoss(8);
+    } else if (minDistance <= 0.08) {
+      showJudgement("GREAT!", "#ff2a6d");
+      score += 150 + (combo * 5);
+      totalHits += 0.75;
+      spawnParticles(hitX, hitY, "#ff2a6d");
+      if (currentGameMode === 'boss') damageBoss(4);
+    } else {
+      showJudgement("GOOD", "#ffcc00");
+      score += 50;
+      totalHits += 0.5;
+      spawnParticles(hitX, hitY, "#ffcc00");
+    }
+
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+  } else {
+    combo = 0;
+    showJudgement("MISS", "#a594bd");
+    if (currentGameMode === 'boss') damageBoss(-5);
+  }
+
+  updateHUD();
+}
+
+function damageBoss(amt) {
+  bossHP = Math.max(0, Math.min(maxBossHP, bossHP - amt));
+  document.getElementById('bossBar').style.width = `${(bossHP / maxBossHP) * 100}%`;
+  if (bossHP <= 0) {
+    showJudgement("BOSS DEFEATED!!", "#05ffa1");
+  }
+}
+
+function showJudgement(text, color) {
+  const elem = document.getElementById('judgementText');
+  elem.innerText = text;
+  elem.style.color = color;
+  elem.style.textShadow = `0 6px 0 rgba(0,0,0,0.6), 0 0 20px ${color}`;
+  elem.style.opacity = '1';
+  elem.style.transform = 'translate(-50%, -85%) scale(1.2)';
+
+  setTimeout(() => {
+    elem.style.opacity = '0';
+    elem.style.transform = 'translate(-50%, -50%) scale(1.0)';
+  }, 140);
+}
+
+function updateHUD() {
+  document.getElementById('scoreTag').innerText = `SCORE: ${score}`;
+  document.getElementById('comboTag').innerText = `COMBO: ${combo}`;
+  const processed = notes.filter(n => n.hit || n.missed).length;
+  accuracy = processed > 0 ? Math.floor((totalHits / processed) * 100) : 100;
+  document.getElementById('accTag').innerText = `ACCURACY: ${accuracy}%`;
+}
+
+function pauseGame() {
+  if (!isPlaying || isPaused) return;
+  isPaused = true;
+  pauseOffset = audioCtx.currentTime - startTime;
+  if (audioSource) { try { audioSource.stop(); } catch(e){} }
+  document.getElementById('pauseModal').style.display = 'flex';
+}
+
+function resumeGame() {
+  if (!isPaused) return;
+  document.getElementById('pauseModal').style.display = 'none';
+
+  audioSource = audioCtx.createBufferSource();
+  audioSource.buffer = audioBuffer;
+  audioSource.connect(analyserNode);
+  analyserNode.connect(audioCtx.destination);
+
+  startTime = audioCtx.currentTime - pauseOffset;
+  audioSource.start(0, pauseOffset);
+  isPaused = false;
+}
+
+function restartGame() {
+  document.getElementById('pauseModal').style.display = 'none';
+  isPaused = false;
+  notes.forEach(n => { n.hit = false; n.missed = false; });
+  startGame();
+}
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (isPlaying) {
+      if (isPaused) resumeGame();
+      else pauseGame();
+      return;
+    }
+  }
+
+  if (listeningKeyIdx !== -1) {
+    keyBinds[listeningKeyIdx] = e.code;
+    document.getElementById(`kbtn-${listeningKeyIdx}`).innerText = e.code.toUpperCase();
+    document.getElementById(`kbtn-${listeningKeyIdx}`).classList.remove('listening');
+    listeningKeyIdx = -1;
+    return;
+  }
+  if (keyBinds.includes(e.code)) {
+    if (!e.repeat) triggerStrike();
+  }
+});
+
+window.addEventListener('mousedown', (e) => {
+  if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT' && listeningKeyIdx === -1) {
+    triggerStrike();
+  }
+});
+
+function rebindKey(idx) {
+  if (listeningKeyIdx !== -1) document.getElementById(`kbtn-${listeningKeyIdx}`).classList.remove('listening');
+  listeningKeyIdx = idx;
+  const btn = document.getElementById(`kbtn-${idx}`);
+  btn.innerText = "PRESS ANY KEY...";
+  btn.classList.add('listening');
+}
+
+function openSettings() {
+  document.getElementById('menuModal').style.display = 'none';
+  document.getElementById('settingsModal').style.display = 'flex';
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').style.display = 'none';
+  document.getElementById('menuModal').style.display = 'flex';
+}
+
+function spawnParticles(x, y, color) {
+  for (let i = 0; i < 18; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 150 + Math.random() * 350;
+    particles.push({ 
+      x: x, y: y, 
+      vx: Math.cos(angle) * speed, 
+      vy: Math.sin(angle) * speed, 
+      color: color, 
+      life: 1.0,
+      size: 4 + Math.random() * 7
+    });
+  }
+}
+
+function startGame() {
+  document.getElementById('menuModal').style.display = 'none';
+  document.getElementById('endModal').style.display = 'none';
+  document.getElementById('recModal').style.display = 'none';
+  document.getElementById('pauseModal').style.display = 'none';
+  document.getElementById('pauseBtn').style.display = 'block';
+
+  scrollSpeedMult = baseScrollSpeed;
+  approachTime = 2.0 / scrollSpeedMult;
+
+  if (currentGameMode === 'boss') {
+    bossHP = 100;
+    document.getElementById('bossBarContainer').style.display = 'block';
+    document.getElementById('bossBar').style.width = '100%';
+  } else {
+    document.getElementById('bossBarContainer').style.display = 'none';
+  }
+
+  isRecording = recordModeActive;
+  isPaused = false;
+  pauseOffset = 0;
+  recordedBeats = [];
+
+  if (isRecording) {
+    document.getElementById('recIndicator').style.display = 'block';
+    notes = [];
+  } else {
+    document.getElementById('recIndicator').style.display = 'none';
+    notes.forEach(n => { n.hit = false; n.missed = false; });
+  }
+
+  score = 0; combo = 0; totalHits = 0; accuracy = 100;
+  updateHUD();
+
+  analyserNode = audioCtx.createAnalyser();
+  analyserNode.fftSize = 64;
+
+  audioSource = audioCtx.createBufferSource();
+  audioSource.buffer = audioBuffer;
+  audioSource.connect(analyserNode);
+  analyserNode.connect(audioCtx.destination);
+
+  startTime = audioCtx.currentTime;
+  audioSource.start(0);
+  isPlaying = true;
+}
+
+function downloadChart() {
+  const jsonStr = JSON.stringify(recordedBeats, null, 2);
+  const blob = new Blob([jsonStr], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${currentSongName}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function backToMenu() {
+  document.getElementById('endModal').style.display = 'none';
+  document.getElementById('recModal').style.display = 'none';
+  document.getElementById('pauseModal').style.display = 'none';
+  document.getElementById('recIndicator').style.display = 'none';
+  document.getElementById('bossBarContainer').style.display = 'none';
+  document.getElementById('pauseBtn').style.display = 'none';
+  document.getElementById('menuModal').style.display = 'flex';
+
+  if (audioSource) { try { audioSource.stop(); } catch(e){} }
+  isPlaying = false;
+  isPaused = false;
+  isRecording = false;
+}
+
+// ── RENDER LOOP ──
+let lastTime = performance.now();
+
+function gameLoop(now) {
+  let dt = (now - lastTime) / 1000;
+  if (dt > 0.1) dt = 0.1;
+  lastTime = now;
+
+  targetScale += (1.0 - targetScale) * 12 * dt;
+  bgPulseScale += (1.0 - bgPulseScale) * 6 * dt;
+
+  // Speed Surge Mode acceleration
+  if (isPlaying && currentGameMode === 'speed' && !isPaused) {
+    scrollSpeedMult += dt * 0.08;
+    approachTime = 2.0 / scrollSpeedMult;
+  }
+
+  // Background Fill
+  let bgGrad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 100, canvas.width/2, canvas.height/2, canvas.width);
+  bgGrad.addColorStop(0, '#190e2b');
+  bgGrad.addColorStop(1, '#07040d');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Background Floaters
+  bgShapes.forEach(s => {
+    s.x += s.speedX * dt;
+    s.y += s.speedY * dt;
+    s.rot += s.rotSpeed;
+    if (s.x < -100) s.x = canvas.width + 100;
+    if (s.x > canvas.width + 100) s.x = -100;
+    if (s.y < -100) s.y = canvas.height + 100;
+    if (s.y > canvas.height + 100) s.y = -100;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot);
+    ctx.fillStyle = s.color;
+    ctx.fillRect(-s.size/2, -s.size/2, s.size, s.size);
+    ctx.restore();
+  });
+
+  // Visualizers
+  if (visModes[currentVisIdx] === 'pulse') {
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height * 0.3);
+    ctx.scale(bgPulseScale, bgPulseScale);
+    ctx.strokeStyle = 'rgba(255, 42, 109, 0.12)';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, 180, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  } else if (visModes[currentVisIdx] === 'bars' && analyserNode && isPlaying) {
+    let freqData = new Uint8Array(analyserNode.frequencyBinCount);
+    analyserNode.getByteFrequencyData(freqData);
+    const barWidth = (canvas.width / freqData.length);
+    for (let i = 0; i < freqData.length; i++) {
+      let barHeight = (freqData[i] / 255) * (canvas.height * 0.35);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+      ctx.fillRect(i * barWidth, canvas.height - barHeight, barWidth - 4, barHeight);
+    }
+  }
+
+  // ── GUITAR HERO 1-LANE HIGHWAY ──
+  const horizonX = canvas.width / 2;
+  const horizonY = 0; 
+  const horizonWidth = Math.min(canvas.width * 0.05, 50);
+
+  const hitY = canvas.height * 0.83; 
+  const bottomY = canvas.height + 60; 
+  const hitWidth = Math.min(canvas.width * 0.32, 280);
+  const bottomWidth = Math.min(canvas.width * 0.38, 330);
+
+  // Highway Floor
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(horizonX - horizonWidth / 2, horizonY);
+  ctx.lineTo(horizonX + horizonWidth / 2, horizonY);
+  ctx.lineTo(horizonX + bottomWidth / 2, bottomY);
+  ctx.lineTo(horizonX - bottomWidth / 2, bottomY);
+  ctx.closePath();
+
+  let roadGrad = ctx.createLinearGradient(0, horizonY, 0, bottomY);
+  roadGrad.addColorStop(0, 'rgba(20, 12, 35, 0.6)');
+  roadGrad.addColorStop(0.7, 'rgba(32, 20, 52, 0.95)');
+  roadGrad.addColorStop(1, 'rgba(15, 8, 25, 0.98)');
+  ctx.fillStyle = roadGrad;
+  ctx.fill();
+
+  // Scrolling Fretboard Motion Lines
+  let timeFactor = (isPlaying && audioCtx && !isPaused) ? (audioCtx.currentTime - startTime) : (now / 1000);
+  let speedOffset = (timeFactor * 1.8 * scrollSpeedMult) % 1;
+
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(157, 78, 221, 0.25)';
+  for (let i = 0; i < 12; i++) {
+    let lineProgress = Math.pow((i + speedOffset) / 12, 2.2); 
+    let lineY = horizonY + (bottomY - horizonY) * lineProgress;
+    let lineW = horizonWidth + (bottomWidth - horizonWidth) * lineProgress;
+    ctx.beginPath();
+    ctx.moveTo(horizonX - lineW / 2, lineY);
+    ctx.lineTo(horizonX + lineW / 2, lineY);
+    ctx.stroke();
+  }
+
+  // Outer Rails
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#00f0ff';
+  ctx.shadowColor = '#00f0ff';
+  ctx.shadowBlur = 12;
+  
+  ctx.beginPath();
+  ctx.moveTo(horizonX - horizonWidth / 2, horizonY);
+  ctx.lineTo(horizonX - bottomWidth / 2, bottomY);
+  ctx.moveTo(horizonX + horizonWidth / 2, horizonY);
+  ctx.lineTo(horizonX + bottomWidth / 2, bottomY);
+  ctx.stroke();
+  ctx.restore();
+
+  // ── STRIKE BUTTON (HIT RECEIVER) ──
+  ctx.save();
+  let rxTarget = (hitWidth * 0.28) * targetScale;
+  let ryTarget = (rxTarget * 0.42) * targetScale;
+
+  ctx.shadowColor = '#ff2a6d';
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = 'rgba(20, 10, 30, 0.9)';
+  ctx.strokeStyle = '#ff2a6d';
+  ctx.lineWidth = 4;
+
+  ctx.beginPath();
+  ctx.ellipse(horizonX, hitY, rxTarget, ryTarget, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(horizonX, hitY, rxTarget * 0.65, ryTarget * 0.65, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(horizonX, hitY, rxTarget * 0.35, ryTarget * 0.35, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 42, 109, 0.4)';
+  ctx.fill();
+  ctx.restore();
+
+  // ── 3D PUCK / GEM NOTES ──
+  if (isPlaying && audioCtx && !isPaused) {
+    const currentTime = audioCtx.currentTime - startTime;
+
+    if (!isRecording) {
+      notes.forEach(note => {
+        const timeDiff = note.hitTime - currentTime;
+        const rawProgress = 1.0 - (timeDiff / approachTime);
+
+        if (!note.hit && !note.missed && timeDiff < -0.16) {
+          note.missed = true;
+          combo = 0;
+          showJudgement("MISS", "#a594bd");
+          if (currentGameMode === 'boss') damageBoss(-5);
+          updateHUD();
+        }
+
+        if (!note.hit && !note.missed && rawProgress >= 0 && rawProgress <= 1.15) {
+          const pCurve = Math.pow(rawProgress, 2.0);
+
+          const currentY = horizonY + (hitY - horizonY) * pCurve;
+          const currentRoadWidth = horizonWidth + (hitWidth - horizonWidth) * pCurve;
+          
+          const rx = Math.max(3, currentRoadWidth * 0.26);
+          const ry = rx * 0.45;
+          const thickness = Math.max(2, 12 * pCurve);
+
+          // BLIND MODE FADE logic
+          let noteAlpha = 1.0;
+          if (currentGameMode === 'blind') {
+            noteAlpha = rawProgress > 0.4 ? Math.max(0, 1.0 - (rawProgress - 0.4) * 2.5) : 1.0;
+          }
+
+          if (noteAlpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = noteAlpha;
+            ctx.shadowColor = '#00f0ff';
+            ctx.shadowBlur = 12 * pCurve;
+
+            ctx.beginPath();
+            ctx.ellipse(horizonX, currentY + thickness, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#008ba3';
+            ctx.fill();
+
+            let gemGrad = ctx.createRadialGradient(horizonX, currentY - ry*0.2, ry*0.1, horizonX, currentY, rx);
+            gemGrad.addColorStop(0, '#ffffff');
+            gemGrad.addColorStop(0.3, '#33f3ff');
+            gemGrad.addColorStop(1, '#00b8d4');
+
+            ctx.beginPath();
+            ctx.ellipse(horizonX, currentY, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fillStyle = gemGrad;
+            ctx.fill();
+            ctx.lineWidth = Math.max(1, 2.5 * pCurve);
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.ellipse(horizonX, currentY, rx * 0.5, ry * 0.5, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = Math.max(1, 1.8 * pCurve);
+            ctx.stroke();
+
+            ctx.restore();
+          }
+        }
+      });
+    }
+
+    // Hit Spark Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      let p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt * 2.5;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      
+      ctx.save();
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (currentTime >= audioDuration) {
+      isPlaying = false;
+      document.getElementById('recIndicator').style.display = 'none';
+      document.getElementById('bossBarContainer').style.display = 'none';
+      document.getElementById('pauseBtn').style.display = 'none';
+
+      if (isRecording) {
+        document.getElementById('recStats').innerText = `Recorded ${recordedBeats.length} beats for "${currentSongName}"!`;
+        document.getElementById('recModal').style.display = 'flex';
+      } else {
+        const titleElem = document.getElementById('endTitle');
+        if (currentGameMode === 'boss') {
+          titleElem.innerText = bossHP <= 0 ? "BOSS DEFEATED!!" : "BOSS SURVIVED...";
+          titleElem.style.color = bossHP <= 0 ? "var(--green)" : "var(--accent)";
+        } else {
+          titleElem.innerText = "TRACK COMPLETE";
+          titleElem.style.color = "var(--green)";
+        }
+        document.getElementById('endStats').innerText = `Score: ${score} | Max Combo: ${maxCombo} | Accuracy: ${accuracy}%`;
+        document.getElementById('endModal').style.display = 'flex';
+      }
+    }
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

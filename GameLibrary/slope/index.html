@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Ball on Inclined Plane Game</title>
+  <style>
+    :root {
+      --bg: #080d14;
+      --accent: #00ffcc;
+      --danger: #ff2a6d;
+      --muted: #6b7e8a;
+      --text: #ddeef2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    #webgl-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    #ui {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .hud-card {
+      background: rgba(8, 13, 20, 0.6);
+      border: 1px solid rgba(0, 255, 204, 0.2);
+      padding: 10px 18px;
+      border-radius: 8px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 13, 20, 0.85);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.2s ease;
+    }
+
+    #overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title {
+      font-size: 2.5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .ost-tag {
+      font-size: 0.75rem;
+      color: var(--accent);
+      background: rgba(0, 255, 204, 0.1);
+      border: 1px solid rgba(0, 255, 204, 0.3);
+      padding: 4px 12px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #021a1b;
+      padding: 12px 36px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .btn:hover {
+      background: #33ffe0;
+      transform: scale(1.05);
+    }
+
+    .score-summary {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    #controls-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 0.75rem;
+      color: var(--muted);
+      pointer-events: none;
+      background: rgba(8, 13, 20, 0.6);
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .key {
+      color: var(--accent);
+      font-weight: bold;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <audio id="bg-music" loop preload="auto">
+    <source src="assets/Slope - Main Theme.mp3" type="audio/mpeg">
+  </audio>
+
+  <div id="webgl-container"></div>
+
+  <div id="ui">
+    <div class="hud-card">
+      <div class="hud-label">Score</div>
+      <div id="scoreVal" class="hud-value">0</div>
+    </div>
+    <div class="hud-card" style="text-align: right;">
+      <div class="hud-label">Speed</div>
+      <div id="speedVal" class="hud-value">0 m/s</div>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="title" id="ovTitle">BALL ON<br>INCLINED PLANE GAME</div>
+    <div class="subtitle" id="ovSub">Navigate the inclined plane.<br>Don't fall off the edge. Don't hit the blocks.</div>
+    <div class="ost-tag">♫ Music: Slope Main Theme</div>
+    <button class="btn" id="startBtn">PLAY NOW</button>
+    <div class="score-summary" id="scoreSummary">
+      Last Run: <span id="lastScore" style="color: var(--accent);">0</span> | Best: <span id="bestScore" style="color: #fff;">0</span>
+    </div>
+  </div>
+
+  <div id="controls-hint">
+    Steer (Inverted): <span class="key">A / D</span> or <span class="key">← / →</span>
+  </div>
+
+  <script>
+    // --- GAME CONSTANTS & CONFIG ---
+    const CONFIG = {
+      slopeAngle: 0.22,
+      gravity: 35,
+      ballRadius: 0.8,
+      baseSpeed: 24,
+      steerForce: 45,
+      trackWidth: 16,
+      blockLength: 40
+    };
+
+    // --- GAME STATE ---
+    let isRunning = false;
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('boipg_best_score') || '0', 10);
+    let currentForwardSpeed = CONFIG.baseSpeed;
+
+    // --- PHYSICS STATE ---
+    const ballPos = new THREE.Vector3();
+    const ballVel = new THREE.Vector3();
+
+    // --- THREE.JS GLOBALS ---
+    let scene, camera, renderer;
+    let ballMesh;
+    const platforms = [];
+    const obstacles = [];
+
+    // --- AUDIO SYSTEM ---
+    const bgMusic = document.getElementById('bg-music');
+    let audioUnlocked = false;
+
+    function unlockAudio() {
+      if (!audioUnlocked && bgMusic) {
+        bgMusic.volume = isRunning ? 0.7 : 0.2;
+        bgMusic.play().then(() => {
+          audioUnlocked = true;
+        }).catch(() => {});
+      }
+    }
+
+    function setMusicMenuMode() {
+      if (bgMusic) {
+        bgMusic.volume = 0.2;
+        if (bgMusic.paused && audioUnlocked) {
+          bgMusic.play().catch(() => {});
+        }
+      }
+    }
+
+    function setMusicGameMode() {
+      if (bgMusic) {
+        bgMusic.volume = 0.7;
+        if (bgMusic.paused && audioUnlocked) {
+          bgMusic.play().catch(() => {});
+        }
+      }
+    }
+
+    // --- CONTROLS ---
+    const keys = { left: false, right: false };
+
+    // --- INITIALIZATION ---
+    function init() {
+      const container = document.getElementById('webgl-container');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x04070d);
+      scene.fog = new THREE.FogExp2(0x04070d, 0.012);
+
+      camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight.position.set(20, 40, -20);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 0.5;
+      dirLight.shadow.camera.far = 150;
+      const d = 30;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      // Player Ball
+      const ballGeo = new THREE.SphereGeometry(CONFIG.ballRadius, 32, 32);
+      const ballMat = new THREE.MeshStandardMaterial({
+        color: 0x00ffcc,
+        roughness: 0.2,
+        metalness: 0.5
+      });
+      ballMesh = new THREE.Mesh(ballGeo, ballMat);
+      ballMesh.castShadow = true;
+      
+      const wireGeo = new THREE.SphereGeometry(CONFIG.ballRadius * 1.01, 12, 12);
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0x003322, wireframe: true });
+      const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+      ballMesh.add(wireMesh);
+
+      scene.add(ballMesh);
+
+      window.addEventListener('resize', onWindowResize);
+      window.addEventListener('keydown', e => { unlockAudio(); handleKey(e, true); });
+      window.addEventListener('keyup', e => handleKey(e, false));
+      window.addEventListener('click', unlockAudio);
+      
+      document.getElementById('startBtn').addEventListener('click', startGame);
+
+      // Load initial high score on overlay
+      document.getElementById('bestScore').textContent = bestScore;
+
+      resetGame();
+      renderer.render(scene, camera);
+    }
+
+    function handleKey(e, isPressed) {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = isPressed;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = isPressed;
+      
+      if (e.key === ' ' && !isRunning) {
+        startGame();
+      }
+    }
+
+    // --- PREMADE STRUCTURE PATTERNS ---
+    const STRUCTURES = [
+      (platformMesh) => {
+        const gapSize = 4.5;
+        const gapCenter = (Math.random() - 0.5) * (CONFIG.trackWidth - gapSize - 2);
+        const zPos = (Math.random() - 0.5) * (CONFIG.blockLength - 10);
+
+        const leftWidth = (CONFIG.trackWidth / 2) + (gapCenter - gapSize / 2);
+        if (leftWidth > 1) {
+          addObstacle(platformMesh, leftWidth, 2.5, 2, -CONFIG.trackWidth / 2 + leftWidth / 2, zPos);
+        }
+        const rightWidth = (CONFIG.trackWidth / 2) - (gapCenter + gapSize / 2);
+        if (rightWidth > 1) {
+          addObstacle(platformMesh, rightWidth, 2.5, 2, CONFIG.trackWidth / 2 - rightWidth / 2, zPos);
+        }
+      },
+      (platformMesh) => {
+        addObstacle(platformMesh, 4, 2, 2, -4, -10);
+        addObstacle(platformMesh, 4, 2, 2, 4, 0);
+        addObstacle(platformMesh, 4, 2, 2, -4, 10);
+      },
+      (platformMesh) => {
+        addObstacle(platformMesh, 5, 2.5, 16, 0, 0);
+      },
+      (platformMesh) => {
+        const zPos = (Math.random() - 0.5) * (CONFIG.blockLength - 12);
+        addObstacle(platformMesh, 5, 2.5, 3, -5.5, zPos);
+        addObstacle(platformMesh, 5, 2.5, 3, 5.5, zPos);
+      }
+    ];
+
+    function addObstacle(platformMesh, w, h, d, localX, localZ) {
+      const obsGeo = new THREE.BoxGeometry(w, h, d);
+      const obsMat = new THREE.MeshStandardMaterial({ 
+        color: 0xff2a6d, 
+        emissive: 0x550011,
+        roughness: 0.3 
+      });
+      const obsMesh = new THREE.Mesh(obsGeo, obsMat);
+      obsMesh.castShadow = true;
+      obsMesh.position.set(localX, h / 2 + 0.5, localZ);
+
+      platformMesh.add(obsMesh);
+      obstacles.push(obsMesh);
+    }
+
+    // --- PROCEDURAL WORLD GENERATION ---
+    let nextBlockZ = 0;
+
+    function createPlatformBlock(zPos) {
+      const geo = new THREE.BoxGeometry(CONFIG.trackWidth, 1, CONFIG.blockLength);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x0a111c,
+        roughness: 0.8,
+        metalness: 0.2,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      mesh.position.set(0, -zPos * Math.sin(CONFIG.slopeAngle) - 0.5, zPos * Math.cos(CONFIG.slopeAngle));
+      mesh.rotation.x = CONFIG.slopeAngle;
+
+      const edges = new THREE.EdgesGeometry(geo);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x00ffcc, linewidth: 1 });
+      const wireframe = new THREE.LineSegments(edges, lineMat);
+      mesh.add(wireframe);
+
+      scene.add(mesh);
+      platforms.push(mesh);
+
+      if (zPos > CONFIG.blockLength * 2) {
+        spawnObstaclesForBlock(mesh);
+      }
+    }
+
+    function spawnObstaclesForBlock(platformMesh) {
+      const usePremadeStructure = Math.random() < 0.65;
+
+      if (usePremadeStructure) {
+        const patternIndex = Math.floor(Math.random() * STRUCTURES.length);
+        STRUCTURES[patternIndex](platformMesh);
+      } else {
+        const count = Math.floor(Math.random() * 2) + 1;
+        for (let i = 0; i < count; i++) {
+          const obsWidth = Math.random() * 3 + 2;
+          const localX = (Math.random() - 0.5) * (CONFIG.trackWidth - obsWidth - 1);
+          const localZ = (Math.random() - 0.5) * (CONFIG.blockLength - 6);
+          addObstacle(platformMesh, obsWidth, 2, 2, localX, localZ);
+        }
+      }
+    }
+
+    function updateTrack() {
+      const aheadDistance = 300;
+      const playerZ = ballPos.z;
+
+      while (nextBlockZ < playerZ + aheadDistance) {
+        createPlatformBlock(nextBlockZ);
+        nextBlockZ += CONFIG.blockLength;
+      }
+
+      for (let i = platforms.length - 1; i >= 0; i--) {
+        const p = platforms[i];
+        if (p.position.z < playerZ - 60) {
+          scene.remove(p);
+          platforms.splice(i, 1);
+        }
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        const worldPos = new THREE.Vector3();
+        obs.getWorldPosition(worldPos);
+
+        if (worldPos.z < playerZ - 60) {
+          obstacles.splice(i, 1);
+        }
+      }
+    }
+
+    // --- GAME LOOP & PHYSICS ---
+    let lastTime = performance.now();
+
+    function startGame() {
+      resetGame();
+      document.getElementById('overlay').classList.add('hidden');
+      isRunning = true;
+      lastTime = performance.now();
+      setMusicGameMode();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function resetGame() {
+      platforms.forEach(p => scene.remove(p));
+      platforms.length = 0;
+      obstacles.length = 0;
+
+      nextBlockZ = 0;
+      score = 0;
+      currentForwardSpeed = CONFIG.baseSpeed;
+
+      ballPos.set(0, CONFIG.ballRadius, 0);
+      ballVel.set(0, 0, 0);
+      
+      ballMesh.position.copy(ballPos);
+      ballMesh.rotation.set(0, 0, 0);
+
+      for (let i = 0; i < 5; i++) {
+        createPlatformBlock(nextBlockZ);
+        nextBlockZ += CONFIG.blockLength;
+      }
+
+      updateHUD();
+    }
+
+    function gameOver(reason) {
+      isRunning = false;
+      setMusicMenuMode();
+
+      // Save Best Score persistently in LocalStorage
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('boipg_best_score', bestScore.toString());
+      }
+
+      document.getElementById('ovTitle').innerHTML = 'GAME OVER';
+      
+      if (reason === 'hit_obstacle') {
+        document.getElementById('ovSub').textContent = 'You crashed into an obstacle!';
+      } else {
+        document.getElementById('ovSub').textContent = 'You fell off the inclined plane!';
+      }
+
+      document.getElementById('startBtn').textContent = 'RETRY →';
+      document.getElementById('lastScore').textContent = score;
+      document.getElementById('bestScore').textContent = bestScore;
+      document.getElementById('overlay').classList.remove('hidden');
+    }
+
+    function gameLoop(time) {
+      if (!isRunning) return;
+
+      const dt = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+
+      currentForwardSpeed += dt * 0.8;
+      
+      const slopeCos = Math.cos(CONFIG.slopeAngle);
+      const slopeSin = Math.sin(CONFIG.slopeAngle);
+
+      if (keys.left) ballVel.x += CONFIG.steerForce * dt;
+      if (keys.right) ballVel.x -= CONFIG.steerForce * dt;
+      
+      ballVel.x *= Math.pow(0.05, dt);
+
+      ballVel.z = currentForwardSpeed * slopeCos;
+      ballVel.y = -currentForwardSpeed * slopeSin;
+
+      ballPos.x += ballVel.x * dt;
+      ballPos.y += ballVel.y * dt;
+      ballPos.z += ballVel.z * dt;
+
+      ballMesh.position.copy(ballPos);
+
+      const distanceRolledX = ballVel.x * dt;
+      const distanceRolledZ = currentForwardSpeed * dt;
+
+      const rotX = distanceRolledZ / CONFIG.ballRadius;
+      const rotZ = -distanceRolledX / CONFIG.ballRadius;
+
+      ballMesh.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), rotX);
+      ballMesh.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rotZ);
+
+      const cameraOffset = new THREE.Vector3(0, 5, -12);
+      cameraOffset.applyAxisAngle(new THREE.Vector3(1, 0, 0), CONFIG.slopeAngle);
+
+      const targetCamPos = ballPos.clone().add(cameraOffset);
+      camera.position.lerp(targetCamPos, 0.1);
+      
+      const lookTarget = ballPos.clone().add(new THREE.Vector3(0, 0, 10));
+      camera.lookAt(lookTarget);
+
+      updateTrack();
+
+      if (Math.abs(ballPos.x) > CONFIG.trackWidth / 2 + 0.5) {
+        ballPos.y -= CONFIG.gravity * dt;
+        if (ballPos.y < -30) {
+          gameOver('fell_off');
+          return;
+        }
+      }
+
+      const ballRadius = CONFIG.ballRadius;
+      for (let i = 0; i < obstacles.length; i++) {
+        const obs = obstacles[i];
+        const obsWorldPos = new THREE.Vector3();
+        obs.getWorldPosition(obsWorldPos);
+
+        const obsWidth = obs.geometry.parameters.width;
+        const obsHeight = obs.geometry.parameters.height;
+        const obsDepth = obs.geometry.parameters.depth;
+
+        const dx = Math.abs(ballPos.x - obsWorldPos.x);
+        const dy = Math.abs(ballPos.y - obsWorldPos.y);
+        const dz = Math.abs(ballPos.z - obsWorldPos.z);
+
+        if (dx < (obsWidth / 2 + ballRadius * 0.7) &&
+            dy < (obsHeight / 2 + ballRadius * 0.7) &&
+            dz < (obsDepth / 2 + ballRadius * 0.7)) {
+          gameOver('hit_obstacle');
+          return;
+        }
+      }
+
+      score = Math.floor(ballPos.z);
+      updateHUD();
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(gameLoop);
+    }
+
+    function updateHUD() {
+      document.getElementById('scoreVal').textContent = score;
+      document.getElementById('speedVal').textContent = Math.floor(currentForwardSpeed) + ' m/s';
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

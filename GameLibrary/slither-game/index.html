@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Slither.io - Smart AI & BGM</title>
+<style>
+:root {
+  --bg: #090e17;
+  --panel: #111a28;
+  --accent: #00f0ff;
+  --danger: #ff2a6d;
+  --text: #e2f1ff;
+  --muted: #627d98;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#gameWrap {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-panel {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#leaderboard {
+  top: 15px;
+  right: 15px;
+  width: 200px;
+  background: rgba(17, 26, 40, 0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+#leaderboard h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.leader-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 3px 0;
+  color: var(--text);
+  opacity: 0.85;
+}
+
+.leader-row.me {
+  color: var(--accent);
+  font-weight: bold;
+  opacity: 1;
+}
+
+#statsHUD {
+  bottom: 20px;
+  left: 20px;
+  background: rgba(17, 26, 40, 0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px 18px;
+}
+
+.stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.stat-lbl {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+#radarCanvas {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(11, 22, 32, 0.75);
+  border: 2px solid rgba(0, 240, 255, 0.3);
+  backdrop-filter: blur(6px);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.overlay-screen {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 12, 22, 0.85);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.card {
+  width: 400px;
+  max-width: 90vw;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  text-align: center;
+}
+
+.card h1 {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--accent);
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+.card p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 15px;
+  margin-bottom: 16px;
+  outline: none;
+  text-align: center;
+}
+
+input[type="text"]:focus {
+  border-color: var(--accent);
+}
+
+.btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--accent), #00a8ff);
+  border: none;
+  border-radius: 8px;
+  color: #051018;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+#touchBoost {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 75px;
+  height: 75px;
+  border-radius: 50%;
+  background: rgba(0, 240, 255, 0.2);
+  border: 2px solid var(--accent);
+  color: #fff;
+  font-weight: bold;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse) {
+  #touchBoost { display: flex; }
+}
+</style>
+</head>
+<body>
+
+<audio id="bgm" loop src="assets/The Only Thing They Fear Is You.mp3"></audio>
+
+<div id="gameWrap">
+  <canvas id="world"></canvas>
+
+  <div id="leaderboard" class="hud-panel">
+    <h3>Leaderboard</h3>
+    <div id="leaderList"></div>
+  </div>
+
+  <div id="statsHUD" class="hud-panel">
+    <div class="stat-val" id="scoreVal">0</div>
+    <div class="stat-lbl">Your Mass</div>
+  </div>
+
+  <canvas id="radarCanvas"></canvas>
+  <div id="touchBoost">BOOST</div>
+
+  <div id="menuScreen" class="overlay-screen">
+    <div class="card">
+      <h1>SLITHER.IO</h1>
+      <p>Eat food orbs, trap rival snakes, and conquer the arena!</p>
+      <input type="text" id="nickname" placeholder="Enter Nickname" maxlength="14" value="SlitherPro">
+      <button id="startBtn" class="btn">PLAY GAME</button>
+    </div>
+  </div>
+
+  <div id="deathScreen" class="overlay-screen" style="display: none;">
+    <div class="card">
+      <h1 style="color: var(--danger);">YOU DIED</h1>
+      <p id="deathReason">You ran into another snake!</p>
+      <div style="display: flex; justify-content: space-around; margin: 20px 0;">
+        <div>
+          <div class="stat-val" id="finalScore">0</div>
+          <div class="stat-lbl">Final Score</div>
+        </div>
+        <div>
+          <div class="stat-val" id="finalKills">0</div>
+          <div class="stat-lbl">Kills</div>
+        </div>
+      </div>
+      <button id="restartBtn" class="btn">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIGURATION ──
+const MAP_RADIUS = 6000;
+const BOT_COUNT = 60;
+const AMBIENT_PELLETS = 400;
+const MAX_TOTAL_PELLETS = 1200;
+const INITIAL_MASS = 20;
+const DEATH_MASS_DROP_PCT = 0.65;
+
+// ── CANVAS & AUDIO SETUP ──
+const canvas = document.getElementById('world');
+const ctx = canvas.getContext('2d', { alpha: false });
+const radarCanvas = document.getElementById('radarCanvas');
+const radarCtx = radarCanvas.getContext('2d');
+const bgm = document.getElementById('bgm');
+
+let W = window.innerWidth, H = window.innerHeight;
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+  radarCanvas.width = 130;
+  radarCanvas.height = 130;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ── GAME STATE ──
+let pellets = [];
+let snakes = [];
+let player = null;
+let running = false;
+let lastFrame = performance.now();
+let camera = { x: 0, y: 0, zoom: 1 };
+
+let mouse = { x: W / 2, y: H / 2, down: false };
+let keys = {};
+
+// ── INPUT HANDLING ──
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+window.addEventListener('mousedown', () => mouse.down = true);
+window.addEventListener('mouseup', () => mouse.down = false);
+window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+const touchBoost = document.getElementById('touchBoost');
+touchBoost.addEventListener('touchstart', (e) => { e.preventDefault(); mouse.down = true; });
+touchBoost.addEventListener('touchend', (e) => { e.preventDefault(); mouse.down = false; });
+window.addEventListener('touchmove', e => {
+  if (e.touches.length > 0) {
+    mouse.x = e.touches[0].clientX;
+    mouse.y = e.touches[0].clientY;
+  }
+}, { passive: true });
+
+// ── UTILITIES ──
+const rand = (a, b) => Math.random() * (b - a) + a;
+const rint = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+function angleDiff(a, b) {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+const COLORS = [
+  '#00f0ff', '#ff0055', '#ff9900', '#00ff66', 
+  '#cc00ff', '#ffff00', '#00ffff', '#ff3399'
+];
+
+// ── PELLET SYSTEM ──
+class Pellet {
+  constructor(x, y, val = 3, isSpecial = false) {
+    this.x = x;
+    this.y = y;
+    this.val = val;
+    this.radius = Math.min(22, Math.max(3.5, Math.sqrt(val) * 2.1));
+    this.color = isSpecial ? '#ffffff' : COLORS[rint(0, COLORS.length - 1)];
+    this.isSpecial = isSpecial;
+  }
+
+  draw() {
+    const s = worldToScreen(this.x, this.y);
+    const r = this.radius * camera.zoom;
+
+    if (s.x < -r || s.x > W + r || s.y < -r || s.y > H + r) return;
+
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, Math.max(1, r), 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.fill();
+
+    if (this.isSpecial && r > 4) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+  }
+}
+
+function spawnPellet() {
+  const ang = rand(0, Math.PI * 2);
+  const dist = Math.sqrt(rand(0, 1)) * (MAP_RADIUS - 100);
+  pellets.push(new Pellet(Math.cos(ang) * dist, Math.sin(ang) * dist, rint(3, 10)));
+}
+
+// ── SNAKE CLASS ──
+class Snake {
+  constructor(name, isPlayer = false) {
+    this.id = Math.random().toString(36).substr(2, 9);
+    this.name = name || 'Bot';
+    this.isPlayer = isPlayer;
+    
+    const spawnAng = rand(0, Math.PI * 2);
+    const spawnDist = rand(0, MAP_RADIUS * 0.7);
+    this.x = Math.cos(spawnAng) * spawnDist;
+    this.y = Math.sin(spawnAng) * spawnDist;
+    
+    this.angle = rand(0, Math.PI * 2);
+    this.mass = INITIAL_MASS;
+    this.speed = 160;
+    this.turnSpeed = 4.2;
+    this.color = isPlayer ? '#00f0ff' : COLORS[rint(0, COLORS.length - 1)];
+    this.alive = true;
+    this.kills = 0;
+    
+    this.history = [];
+    this.boosting = false;
+    
+    for (let i = 0; i < 20; i++) {
+      this.history.push({ x: this.x, y: this.y });
+    }
+  }
+
+  get radius() {
+    return Math.max(9, Math.pow(this.mass, 0.38) * 3.2);
+  }
+
+  get length() {
+    return Math.floor(Math.pow(this.mass, 0.45) * 8) + 12;
+  }
+
+  update(dt) {
+    if (!this.alive) return;
+
+    let targetAngle = this.angle;
+    if (this.isPlayer) {
+      const mouseWorldX = camera.x + (mouse.x - W / 2) / camera.zoom;
+      const mouseWorldY = camera.y + (mouse.y - H / 2) / camera.zoom;
+      targetAngle = Math.atan2(mouseWorldY - this.y, mouseWorldX - this.x);
+      this.boosting = (mouse.down || keys['Space'] || keys['ShiftLeft']) && this.mass > 15;
+    } else {
+      targetAngle = this.aiSteer();
+    }
+
+    const diff = angleDiff(targetAngle, this.angle);
+    this.angle += clamp(diff, -this.turnSpeed * dt, this.turnSpeed * dt);
+
+    let currentSpeed = this.speed;
+    if (this.boosting && this.mass > 12) {
+      currentSpeed *= 1.85;
+      this.mass -= dt * 3.5;
+      if (Math.random() < 0.25) {
+        const dropX = this.x - Math.cos(this.angle) * this.radius * 1.5;
+        const dropY = this.y - Math.sin(this.angle) * this.radius * 1.5;
+        pellets.push(new Pellet(dropX + rand(-4, 4), dropY + rand(-4, 4), 3, true));
+      }
+    }
+
+    this.x += Math.cos(this.angle) * currentSpeed * dt;
+    this.y += Math.sin(this.angle) * currentSpeed * dt;
+
+    if (Math.hypot(this.x, this.y) > MAP_RADIUS) {
+      this.die("Border Wall");
+      return;
+    }
+
+    this.history.unshift({ x: this.x, y: this.y });
+    while (this.history.length > this.length) {
+      this.history.pop();
+    }
+
+    this.collectPellets();
+  }
+
+  aiSteer() {
+    const dist = Math.hypot(this.x, this.y);
+    if (dist > MAP_RADIUS - 500) {
+      return Math.atan2(-this.y, -this.x);
+    }
+
+    // 1. SMART OBSTACLE AVOIDANCE (LOOK-AHEAD PROBE)
+    const probeDist = this.radius * 5 + 40;
+    const probeX = this.x + Math.cos(this.angle) * probeDist;
+    const probeY = this.y + Math.sin(this.angle) * probeDist;
+
+    for (let other of snakes) {
+      if (!other.alive || other === this) continue;
+      
+      const distToHead = Math.hypot(probeX - other.x, probeY - other.y);
+      if (distToHead < this.radius + other.radius + 20) {
+        this.boosting = this.mass > 30;
+        return this.angle + Math.PI * 0.55; // Steer hard away
+      }
+
+      for (let i = 2; i < other.history.length; i += 4) {
+        const seg = other.history[i];
+        if (Math.hypot(probeX - seg.x, probeY - seg.y) < this.radius + other.radius + 15) {
+          this.boosting = false;
+          return this.angle + Math.PI * 0.55; // Avoid body collision
+        }
+      }
+    }
+
+    // 2. SEEK HIGH-VALUE FOOD OR CLUSTERS
+    let bestFood = null, bestScore = -1;
+    for (let i = 0; i < pellets.length; i += 5) {
+      const p = pellets[i];
+      const d = Math.hypot(p.x - this.x, p.y - this.y);
+      if (d < 500) {
+        const score = p.val / (d + 20);
+        if (score > bestScore) {
+          bestScore = score;
+          bestFood = p;
+        }
+      }
+    }
+
+    if (bestFood) {
+      this.boosting = bestFood.val > 15 && this.mass > 40 && Math.random() < 0.3;
+      return Math.atan2(bestFood.y - this.y, bestFood.x - this.x);
+    }
+
+    this.boosting = false;
+    return this.angle + (Math.random() - 0.5) * 0.12;
+  }
+
+  collectPellets() {
+    const hr = this.radius;
+    for (let i = pellets.length - 1; i >= 0; i--) {
+      const p = pellets[i];
+      const d = Math.hypot(p.x - this.x, p.y - this.y);
+      if (d < hr + p.radius + 10) {
+        p.x += (this.x - p.x) * 0.25;
+        p.y += (this.y - p.y) * 0.25;
+        if (d < hr + p.radius * 0.5) {
+          this.mass += p.val;
+          pellets.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  die(killerName) {
+    if (!this.alive) return;
+    this.alive = false;
+
+    const droppableMass = Math.floor(this.mass * DEATH_MASS_DROP_PCT);
+    const dropCount = Math.min(50, Math.max(6, Math.floor(this.history.length / 2)));
+    const massPerPellet = Math.max(3, Math.floor(droppableMass / dropCount));
+
+    for (let i = 0; i < dropCount; i++) {
+      const histIdx = Math.floor((i / dropCount) * (this.history.length - 1));
+      const pt = this.history[histIdx] || { x: this.x, y: this.y };
+      pellets.push(new Pellet(
+        pt.x + rand(-20, 20),
+        pt.y + rand(-20, 20),
+        massPerPellet, true
+      ));
+    }
+
+    if (this.isPlayer) {
+      endGame(killerName);
+    }
+  }
+
+  draw() {
+    if (!this.alive || this.history.length < 2) return;
+
+    const segRadius = this.radius;
+    const step = Math.max(1, Math.floor(segRadius * 0.35 / 4));
+
+    for (let i = this.history.length - 1; i >= 0; i -= step) {
+      const pt = this.history[i];
+      const s = worldToScreen(pt.x, pt.y);
+      const r = segRadius * camera.zoom;
+
+      if (s.x < -r || s.x > W + r || s.y < -r || s.y > H + r) continue;
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, Math.max(1, r), 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+    }
+
+    const headS = worldToScreen(this.x, this.y);
+    const hr = segRadius * camera.zoom;
+
+    if (headS.x >= -hr && headS.x <= W + hr && headS.y >= -hr && headS.y <= H + hr) {
+      ctx.save();
+      ctx.translate(headS.x, headS.y);
+      ctx.rotate(this.angle);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, hr, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+
+      const eyeOffset = hr * 0.45;
+      const eyeR = Math.max(2, hr * 0.28);
+      
+      for (let side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(hr * 0.3, side * eyeOffset, eyeR, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(hr * 0.4, side * eyeOffset, eyeR * 0.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#000000';
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(this.name, headS.x, headS.y - hr - 8);
+    }
+  }
+}
+
+// ── OPTIMIZED COLLISIONS ──
+function checkCollisions() {
+  for (let a of snakes) {
+    if (!a.alive) continue;
+
+    for (let b of snakes) {
+      if (!b.alive || a === b) continue;
+
+      const distBetweenHeads = Math.hypot(a.x - b.x, a.y - b.y);
+      if (distBetweenHeads > a.radius + b.radius + b.length * 10) continue;
+
+      const headX = a.x, headY = a.y;
+      const hitRadius = a.radius * 0.55;
+
+      for (let i = 4; i < b.history.length; i += 3) {
+        const seg = b.history[i];
+        const dist = Math.hypot(headX - seg.x, headY - seg.y);
+        
+        if (dist < hitRadius + b.radius * 0.75) {
+          b.kills++;
+          a.die(b.name);
+          break;
+        }
+      }
+    }
+  }
+}
+
+// ── RENDERING & CAMERA ──
+function worldToScreen(wx, wy) {
+  return {
+    x: (wx - camera.x) * camera.zoom + W / 2,
+    y: (wy - camera.y) * camera.zoom + H / 2
+  };
+}
+
+function drawBackground() {
+  ctx.fillStyle = '#070d17';
+  ctx.fillRect(0, 0, W, H);
+
+  const mapCenter = worldToScreen(0, 0);
+  const mapR = MAP_RADIUS * camera.zoom;
+
+  ctx.beginPath();
+  ctx.arc(mapCenter.x, mapCenter.y, mapR, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 42, 109, 0.8)';
+  ctx.lineWidth = Math.max(2, 6 * camera.zoom);
+  ctx.stroke();
+}
+
+function drawRadar() {
+  radarCtx.clearRect(0, 0, 130, 130);
+  const center = 65;
+  const scale = 58 / MAP_RADIUS;
+
+  radarCtx.beginPath();
+  radarCtx.arc(center, center, 58, 0, Math.PI * 2);
+  radarCtx.strokeStyle = 'rgba(0, 240, 255, 0.3)';
+  radarCtx.lineWidth = 1;
+  radarCtx.stroke();
+
+  if (player && player.alive) {
+    radarCtx.beginPath();
+    radarCtx.arc(center + player.x * scale, center + player.y * scale, 3, 0, Math.PI * 2);
+    radarCtx.fillStyle = '#00f0ff';
+    radarCtx.fill();
+  }
+}
+
+// ── MAIN LOOP ──
+function loop(time) {
+  if (!running) return;
+  const dt = Math.min(0.05, (time - lastFrame) / 1000);
+  lastFrame = time;
+
+  while (snakes.filter(s => s.alive && !s.isPlayer).length < BOT_COUNT) {
+    snakes.push(new Snake(`Bot_${rint(10, 99)}`));
+  }
+
+  while (pellets.length < AMBIENT_PELLETS) {
+    spawnPellet();
+  }
+
+  if (pellets.length > MAX_TOTAL_PELLETS) {
+    pellets.splice(0, pellets.length - MAX_TOTAL_PELLETS);
+  }
+
+  for (let s of snakes) s.update(dt);
+  checkCollisions();
+
+  snakes = snakes.filter(s => s.alive || s.isPlayer);
+
+  if (player && player.alive) {
+    camera.x += (player.x - camera.x) * 0.1;
+    camera.y += (player.y - camera.y) * 0.1;
+    const targetZoom = clamp(1.0 - Math.log10(player.mass) * 0.18, 0.3, 1.0);
+    camera.zoom += (targetZoom - camera.zoom) * 0.05;
+  }
+
+  drawBackground();
+  for (let p of pellets) p.draw();
+  for (let s of snakes) s.draw();
+  drawRadar();
+
+  if (player) {
+    document.getElementById('scoreVal').textContent = Math.floor(player.mass);
+  }
+
+  updateLeaderboard();
+  requestAnimationFrame(loop);
+}
+
+function updateLeaderboard() {
+  const topSnakes = [...snakes].sort((a, b) => b.mass - a.mass).slice(0, 7);
+  const container = document.getElementById('leaderList');
+  container.innerHTML = '';
+
+  topSnakes.forEach((s, idx) => {
+    const row = document.createElement('div');
+    row.className = `leader-row ${s.isPlayer ? 'me' : ''}`;
+    row.innerHTML = `<span>${idx + 1}. ${s.name}</span><span>${Math.floor(s.mass)}</span>`;
+    container.appendChild(row);
+  });
+}
+
+// ── FLOW CONTROL ──
+function startGame() {
+  const nick = document.getElementById('nickname').value.trim() || 'SlitherPro';
+  snakes = [];
+  pellets = [];
+
+  player = new Snake(nick, true);
+  snakes.push(player);
+
+  document.getElementById('menuScreen').style.display = 'none';
+  document.getElementById('deathScreen').style.display = 'none';
+
+  // Play background music on user interaction
+  bgm.currentTime = 0;
+  bgm.play().catch(() => {});
+
+  running = true;
+  lastFrame = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function endGame(killerName) {
+  running = false;
+  bgm.pause(); // Pause music on death
+  document.getElementById('deathReason').textContent = `Killed by ${killerName}!`;
+  document.getElementById('finalScore').textContent = Math.floor(player.mass);
+  document.getElementById('finalKills').textContent = player.kills;
+  document.getElementById('deathScreen').style.display = 'flex';
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+</script>
+</body>
+</html>
