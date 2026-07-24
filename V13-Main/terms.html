@@ -383,9 +383,15 @@ label input[type="checkbox"]:checked::after {
     }
   });
 
-  // Handle Continue action
+// Handle Continue action
   continueBtn.addEventListener('click', () => {
-    window.location.href = 'launcher.html';
+    // 1. Save acceptance to local storage
+    localStorage.setItem('v13_termsAccepted', 'true');
+
+    // 2. Tell launcher.html (the parent window) to close the iframe
+    if (window.parent) {
+      window.parent.postMessage('termsAccepted', '*');
+    }
   });
 
   function getNagMessage(clicks) {
