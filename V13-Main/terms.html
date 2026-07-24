@@ -335,67 +335,83 @@ label input[type="checkbox"]:checked::after {
   const scrollHint  = document.getElementById('scrollHint');
   const msg         = document.getElementById('msg');
 
-  let scrollDone   = false;
+  let scrollDone    = false;
   let clickAttempts = 0;
 
+  // Track scrolling
   termsBox.addEventListener('scroll', () => {
     const { scrollTop, scrollHeight, clientHeight } = termsBox;
     if (scrollTop + clientHeight >= scrollHeight - 5) {
       scrollDone = true;
       scrollHint.classList.add('done');
-      msg.textContent = '';
+      
+      // If they scrolled after trying to click the checkbox, clear the nag message
+      if (!agreeBox.checked) {
+        msg.textContent = 'You can now check the box!';
+      }
     }
   });
 
-agreeBox.addEventListener('click', e => {
-  if (!scrollDone) {
-    e.preventDefault();
-    clickAttempts++;
+  // Handle checking the box
+  agreeBox.addEventListener('click', e => {
+    if (!scrollDone) {
+      e.preventDefault();
+      clickAttempts++;
+      msg.textContent = getNagMessage(clickAttempts);
+    }
+  });
 
-    msg.textContent = getNagMessage(clickAttempts);
+  // Enable/disable the button when the checkbox state changes
+  agreeBox.addEventListener('change', () => {
+    if (agreeBox.checked && scrollDone) {
+      continueBtn.disabled = false;
+      msg.textContent = ''; // clear message when ready
+    } else {
+      continueBtn.disabled = true;
+    }
+  });
+
+  // Handle clicking Continue
+  continueBtn.addEventListener('click', () => {
+    // Redirects to launcher.html or performs your next action
+    window.location.href = 'launcher.html';
+  });
+
+  function getNagMessage(clicks) {
+    if (clicks >= 5000) return "I give up. Go outside. Touch grass. Take a shower. I'm begging you.";
+    if (clicks >= 2500) return "When was the last time you took a shower?";
+    if (clicks >= 2000) return "Why do you do this?";
+    if (clicks >= 1500) return "I'm not even asking you to scroll anymore. Just go outside.";
+    if (clicks >= 1000) return "Please touch grass.";
+
+    if (clicks >= 750)  return "You are extraordinarily dedicated to avoiding half a second of scrolling.";
+    if (clicks >= 500)  return "Halfway to a thousand. Is your finger hurting yet?";
+    if (clicks >= 250)  return "Okay, this is officially an endurance test.";
+
+    if (clicks >= 100)  return "You win an award for sheer stubbornness. Now scroll down.";
+    if (clicks >= 75)   return "You could have scrolled down and up 10 times by now.";
+    if (clicks >= 50)   return "You're really trying to break this, aren't you?";
+    if (clicks >= 25)   return "The scroll bar is right over there --->";
+
+    const earlyResponses = [
+      "Please scroll through the terms first.",
+      "You still haven't read them.",
+      "Really? Just scroll down.",
+      "You're testing my patience now.",
+      "Still not scrolling, huh?",
+      "I can do this all day.",
+      "C'mon. Scroll for two seconds.",
+      "Fine. Keep clicking if you want.",
+      "Seriously though — just scroll.",
+      "You're wasting your time."
+    ];
+
+    if (clicks <= earlyResponses.length) {
+      return earlyResponses[clicks - 1];
+    }
+
+    return `Still waiting on that scroll...`;
   }
-});
-
-function getNagMessage(clicks) {
-  // Extreme milestones
-  if (clicks >= 5000) return "I give up. Go outside. Touch grass. Take a shower. I'm begging you.";
-  if (clicks >= 2500) return "When was the last time you took a shower?";
-  if (clicks >= 2000) return "Why do you do this?";
-  if (clicks >= 1500) return "I'm not even asking you to scroll anymore. Just go outside.";
-  if (clicks >= 1000) return "Please touch grass.";
-
-  // High milestones
-  if (clicks >= 750)  return "You are extraordinarily dedicated to avoiding half a second of scrolling.";
-  if (clicks >= 500)  return "Halfway to a thousand. Is your finger hurting yet?";
-  if (clicks >= 250)  return "Okay, this is officially an endurance test.";
-
-  // Mid milestones
-  if (clicks >= 100)  return "You win an award for sheer stubbornness. Now scroll down.";
-  if (clicks >= 75)   return "You could have scrolled down and up 10 times by now.";
-  if (clicks >= 50)   return "You're really trying to break this, aren't you?";
-  if (clicks >= 25)   return "The scroll bar is right over there --->";
-
-  // Escalating early responses (1 to 10)
-  const earlyResponses = [
-    "Please scroll through the terms first.",
-    "You still haven't read them.",
-    "Really? Just scroll down.",
-    "You're testing my patience now.",
-    "Still not scrolling, huh?",
-    "I can do this all day.",
-    "C'mon. Scroll for two seconds.",
-    "Fine. Keep clicking if you want.",
-    "Seriously though — just scroll.",
-    "You're wasting your time."
-  ];
-
-  if (clicks <= earlyResponses.length) {
-    return earlyResponses[clicks - 1];
-  }
-
-  // Dynamic filler for numbers in between milestones
-  return `Still waiting on that scroll...`;
-}
 </script>
 </body>
 </html>
